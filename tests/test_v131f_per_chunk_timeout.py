@@ -116,8 +116,10 @@ class TestPerChunkTimeout:
         # On reçoit le 1er chunk text, puis loop break sur TimeoutError per-chunk
         # (V131.E suffix yield si finish_reason non-STOP — ici candidates=[] → STOP par défaut)
         assert "part1" in chunks
-        # Le breaker doit enregistrer un success (round-trip OK même si stream interrompu)
-        mock_breaker._record_success.assert_called_once()
+        # 1.6.079 (D4) — était : « success (round-trip OK même si stream interrompu) ».
+        # Une troncature après émission n'est jamais comptée comme un succès.
+        mock_breaker._record_failure.assert_called_once()
+        mock_breaker._record_success.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_per_chunk_timeout_passes_through_normal_chunks(

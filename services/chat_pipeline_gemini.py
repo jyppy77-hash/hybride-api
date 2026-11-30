@@ -37,7 +37,7 @@ from services.chat_utils import (
     _clean_response, _strip_non_latin, _get_sponsor_if_due,
     _strip_sponsor_from_text, StreamBuffer,
 )
-from services.base_chat_utils import _format_last_draw_context
+from services.base_chat_utils import _format_last_draw_context, _has_tag_leak
 from services.chat_logger import log_chat_exchange
 from services.chat_stat_check import check_number_stats  # Lot 1.6.065 — contrôle 4
 
@@ -1083,16 +1083,21 @@ def sse_event(data: dict) -> str:
 # ═══════════════════════════════════════════════════════
 
 def log_from_meta(meta, module, lang, message, response_preview="",
-                  is_error=False, error_detail=None, tokens_in=0, tokens_out=0):
+                  is_error=False, error_detail=None, tokens_in=0, tokens_out=0, tag_leak=False):
     """Call log_chat_exchange from _chat_meta dict.
 
     1.6.055 — tokens_in/out : tokens Gemini de la réponse finale (pas la génération SQL).
     1.6.078 (D6) — si la réponse finale n'est pas une erreur, error_detail hérite de meta["sql_error_cause"].
+    1.6.079 (D3) — préséance quand plusieurs causes coexistent :
+      1) cause de la réponse finale (flux `Stream*`, repli, `EchoedFallback`… : is_error=True) ;
+      2) sinon meta["sql_error_cause"] (`SqlVertex429`, `SqlExecError`, `SqlGenError`,
+         `SqlRoUnavailable`, `SqlTimeout`, `SqlError`) ;
+      3) sinon `TagLeak` (tag_leak=True : balise SQL longue ou ligne interne dans le texte brut livré).
     """
     if not meta:
         return
     if not is_error:
-        error_detail = error_detail or meta.get("sql_error_cause")
+        error_detail = error_detail or meta.get("sql_error_cause") or ("TagLeak" if tag_leak else None)
     log_chat_exchange(
         module=module, lang=meta.get("lang", lang), question=message,
         response_preview=response_preview,
@@ -1539,6 +1544,88 @@ def _run_check4(response: str, meta: dict, ctx: dict, lang: str, message: str, l
 # stream_and_respond) — les stream_fn de test gardent la signature historique.
 _STREAM_MAX_RETRIES_429 = 2
 
+# Lot 1.6.079 (D1) — relance stricte après troncature : une seule tentative complète en plus, si le
+# disjoncteur n'est pas ouvert et si moins de 10 s se sont écoulées depuis le début de la 1re tentative
+# (horloge monotone, départ = appel du flux). Attente 2 s + U(0, 1 s) (V143 / 1.6.078).
+_STRICT_RETRY_TIME_CAP = 10.0
+_STRICT_RETRY_BACKOFF_BASE = 2.0
+_STRICT_RETRY_JITTER_MAX = 1.0
+
+
+def _strict_retry_clock() -> float:
+    """Horloge du plafond de relance stricte (fonction dédiée : figée par les tests)."""
+    return time.monotonic()
+
+
+def _strict_breaker_open(breaker, log_prefix, cause, when) -> bool:
+    """1.6.079 (D1, correction C2) — disjoncteur ouvert ? Même test que la relance SQL du 078
+    (`breaker.state == breaker.OPEN`, base_chat_sql.generate_sql_with_429_retry). La lecture de
+    `state` peut faire passer OPEN → HALF_OPEN à l'échéance (GeminiCircuitBreaker.state) : HALF_OPEN
+    n'est pas « ouvert », la relance est alors permise, comme au 078. Disjoncteur illisible (attribut
+    absent, exception) = traité comme ouvert : pas de relance, repli."""
+    try:
+        is_open = breaker.state == breaker.OPEN
+    except Exception as e:
+        logger.warning("%s [STREAM] truncated (%s) — retry skipped: circuit state unreadable %s (%s: %s)",
+                       log_prefix, cause, when, type(e).__name__, e)
+        return True
+    if is_open:
+        logger.warning("%s [STREAM] truncated (%s) — retry skipped: circuit open %s", log_prefix, cause, when)
+    return is_open
+
+
+async def _strict_truncation_retry(ctx, stream, lang, call_type, log_prefix, cause, started_at):
+    """1.6.079 (D1) — mode strict, flux tronqué après émission (rien n'a été montré au visiteur).
+
+    Une seule relance complète, sans relances V143 (max_retries=0) ni relance de démarrage
+    (start_timeout_retries=0). Disjoncteur du chat (`services.gemini.gemini_breaker`) lu avant et
+    après l'attente (_strict_breaker_open : ouvert ou illisible → pas de relance). Plafond 10 s depuis
+    le début de la 1re tentative, attente 2 s + U(0, 1 s). Renvoie (morceaux nettoyés, morceaux
+    bruts, usage de la relance) si la relance aboutit sans troncature, sinon None (l'appelant envoie
+    le repli). Toute exception de la relance est interceptée (→ None), sauf l'annulation
+    (CancelledError), jamais interceptée.
+    """
+    from services import gemini as _gemini_mod  # disjoncteur lu au moment de la relance (patchable)
+    breaker = getattr(_gemini_mod, "gemini_breaker", None)
+    if _strict_breaker_open(breaker, log_prefix, cause, "before backoff"):
+        return None
+    elapsed = _strict_retry_clock() - started_at
+    if elapsed >= _STRICT_RETRY_TIME_CAP:
+        logger.warning("%s [STREAM] truncated (%s) — retry skipped: %.1fs elapsed (cap %.0fs)",
+                       log_prefix, cause, elapsed, _STRICT_RETRY_TIME_CAP)
+        return None
+    backoff = _STRICT_RETRY_BACKOFF_BASE + random.uniform(0, _STRICT_RETRY_JITTER_MAX)
+    logger.info("%s [STREAM] truncated (%s) — strict retry in %.1fs", log_prefix, cause, backoff)
+    await asyncio.sleep(backoff)
+    if _strict_breaker_open(breaker, log_prefix, cause, "after backoff"):
+        return None
+    box, usage = {}, {}
+    buf = StreamBuffer()
+    chunks, raw = [], []
+    try:
+        async for chunk in stream(
+            ctx["_http_client"], ctx["gem_api_key"], ctx["system_prompt"],
+            ctx["contents"], timeout=ctx.get("_timeout_gemini_stream", 10),
+            call_type=call_type, lang=lang, temperature=_get_temperature(ctx),
+            max_retries=0, failure_box=box, usage_box=usage, start_timeout_retries=0,
+        ):
+            raw.append(chunk)
+            safe = buf.add_chunk(chunk)
+            if safe:
+                chunks.append(safe)
+    except Exception as e:  # CircuitOpenError, délai de démarrage, autre : repli
+        logger.warning("%s [STREAM] strict retry failed (%s): %s", log_prefix, type(e).__name__, e)
+        return None
+    rest = buf.flush(truncated=bool(box.get("truncated")))
+    if rest:
+        chunks.append(rest)
+    if box.get("truncated") or not chunks:
+        logger.warning("%s [STREAM] strict retry failed (%s)", log_prefix,
+                       box.get("truncated") or box.get("cause") or "NoChunks")
+        return None
+    logger.info("%s [STREAM] truncated → retry OK (cause=%s)", log_prefix, cause)
+    return chunks, raw, usage
+
 
 # ═══════════════════════════════════════════════════════
 # handle_chat_stream — SSE streaming loop
@@ -1554,6 +1641,7 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
     """
     mode = ctx["mode"]
     _stream_chunks = []
+    _raw_parts = []  # 1.6.079 (D10) — texte brut de Gemini, avant filtrage (mesure TagLeak)
     _stream = stream_fn or stream_gemini_chat
 
     # V143 — retry 429 + error_detail différencié : kwargs passés UNIQUEMENT au
@@ -1591,6 +1679,7 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
         _head_buf = ""
         _head_flushed = False
 
+        _t_first_attempt = _strict_retry_clock()  # 1.6.079 (D1) — départ du plafond de relance stricte
         async for chunk in _stream(
             ctx["_http_client"], ctx["gem_api_key"], ctx["system_prompt"],
             ctx["contents"], timeout=ctx.get("_timeout_gemini_stream", 10),  # V129.1
@@ -1598,6 +1687,7 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
             temperature=_get_temperature(ctx),
             **_stream_extra_kwargs,  # V143 — retry 429 + failure_box (identity gate)
         ):
+            _raw_parts.append(chunk)
             safe = _buf.add_chunk(chunk)
             if not safe:
                 continue
@@ -1621,7 +1711,9 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
                 "chunk": safe, "source": "gemini", "mode": mode, "is_done": False,
             })
 
-        _remaining = _buf.flush()
+        # 1.6.079 (D1/D2) — flux interrompu APRÈS émission côté Gemini (vrai stream_gemini_chat seul)
+        _truncated = _failure_box.get("truncated")
+        _remaining = _buf.flush(truncated=bool(_truncated))
         if _remaining:
             has_chunks = True
             _stream_chunks.append(_remaining)
@@ -1649,7 +1741,11 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
             # V143 #3 — error_detail différencié : Vertex429 (DSQ rate limit) /
             # InterChunkTimeout (1er-token ou inter-chunk, zéro émis) / VertexError
             # (4xx-5xx zéro émis) / NoChunks (vrai zéro-token sans erreur).
-            _err_detail = _failure_box.get("cause", "NoChunks")
+            # 1.6.079 : Gemini a émis mais tout a été filtré puis le flux s'est interrompu → Stream*.
+            # Correction C6 : la troncature prime sur une « cause » éventuelle. stream_gemini_chat n'efface
+            # jamais failure_box["cause"], mais ne la pose qu'aux sorties terminales (jamais avant un
+            # `continue` de relance) : les deux ne coexistent pas aujourd'hui, l'ordre est défensif.
+            _err_detail = _truncated or _failure_box.get("cause") or "NoChunks"
             log_from_meta(ctx.get("_chat_meta"), module, lang, message, _i18n_fb, is_error=True, error_detail=_err_detail)
             yield sse_event({
                 "chunk": _i18n_fb,
@@ -1657,8 +1753,45 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
             })
             return
 
+        if _truncated and not _strict_block:
+            # 1.6.079 (D2) — mode normal : le texte déjà envoyé reste affiché ; événement final
+            # « interrupted » (hors texte journalisé, hors invariant), pas de sponsor, is_error=1.
+            logger.warning(f"{log_prefix} [STREAM] truncated ({_truncated}) — interrupted event sent")
+            yield sse_event({
+                "chunk": "", "source": "gemini", "mode": mode, "is_done": True, "interrupted": True,
+            })
+            _trunc_text = _strip_temporal_anchor_leak("".join(_stream_chunks))
+            if _has_tag_leak("".join(_raw_parts)):
+                logger.warning(f"{log_prefix} [STREAM] tag leak filtered")
+            log_from_meta(ctx.get("_chat_meta"), module, lang, message, _trunc_text,
+                          tokens_in=_usage_box.get("tokens_in", 0), tokens_out=_usage_box.get("tokens_out", 0),
+                          is_error=True, error_detail=_truncated)
+            return
+
+        if _truncated and _strict_block:
+            # 1.6.079 (D1) — mode strict : rien n'a été montré. Texte tronqué jeté ; une relance
+            # encadrée, sinon repli de saturation (_NOCHUNKS_FALLBACK_I18N, 6 langues).
+            _retry = await _strict_truncation_retry(
+                ctx, _stream, lang, call_type, log_prefix, _truncated, _t_first_attempt)
+            if _retry is None:
+                _i18n_fb = _pick_fallback(ctx, _NOCHUNKS_FALLBACK_I18N.get(lang, _NOCHUNKS_FALLBACK_I18N["fr"]))
+                logger.warning(f"{log_prefix} [STREAM] truncated ({_truncated}) — fallback")
+                log_from_meta(ctx.get("_chat_meta"), module, lang, message, _i18n_fb,
+                              is_error=True, error_detail=_truncated)
+                yield sse_event({
+                    "chunk": _i18n_fb, "source": "fallback", "mode": mode, "is_done": True,
+                })
+                return
+            _stream_chunks, _raw_parts, _retry_usage = _retry
+            # Correction C7 — tokens journalisés = 1re tentative tronquée (si son usage a été rempli :
+            # délai inter-morceaux oui, 429 / 5xx non) + relance
+            _usage_box = {
+                k: _usage_box.get(k, 0) + _retry_usage.get(k, 0) for k in ("tokens_in", "tokens_out")
+            }
+
         # V142.F-bis — strip fuite ancrage : cohérence logs + checks strict + replay strict
         _full_response = _strip_temporal_anchor_leak("".join(_stream_chunks))
+        _tag_leak = _has_tag_leak("".join(_raw_parts))  # 1.6.079 (D10) — sur la réponse livrée
         _meta = ctx.get("_chat_meta") or {}
 
         # V131.G — checks anti-hallucination AVANT yield en buffer mode.
@@ -1762,9 +1895,12 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
             "chunk": "", "source": "gemini", "mode": mode, "is_done": True,
         })
         _echoed = _is_known_fallback(_full_response, (fallback,))  # Lot Gemini 1 G10
+        if _tag_leak:
+            logger.warning(f"{log_prefix} [STREAM] tag leak filtered")  # 1.6.079 (D10)
         log_from_meta(ctx.get("_chat_meta"), module, lang, message, _full_response,
                       tokens_in=_usage_box.get("tokens_in", 0), tokens_out=_usage_box.get("tokens_out", 0),
-                      is_error=_echoed, error_detail="EchoedFallback" if _echoed else None)
+                      is_error=_echoed, error_detail="EchoedFallback" if _echoed else None,
+                      tag_leak=_tag_leak)
 
         # V96+V101+V125 A2/A3: Anti-hallucination check — log-only on streaming path
         # (stream already sent to client, cannot be replaced).

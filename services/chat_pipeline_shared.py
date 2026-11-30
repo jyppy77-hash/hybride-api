@@ -910,6 +910,9 @@ async def run_text_to_sql(message, http_client, gem_api_key, history,
     sql_gen_kwargs: extra kwargs for generate_sql_fn (e.g. lang for EM).
     failure_box (1.6.078, D6) : transmis à generate_sql_fn, qui y pose la cause d'un échec final
     sur 429 ("SqlVertex429") ; l'appelant la range dans _chat_meta (sql_error_cause).
+    1.6.079 (D11) — les autres `ERROR` y posent aussi leur cause, sans écraser SqlVertex429 :
+    EXEC_ERROR → SqlExecError, GEN_ERROR hors 429 → SqlGenError, RO_UNAVAILABLE → SqlRoUnavailable,
+    TIMEOUT → SqlTimeout, autre exception → SqlError (is_error reste 0 : réponse finale normale).
     """
     if failure_box is None:
         failure_box = {}
@@ -974,6 +977,7 @@ async def run_text_to_sql(message, http_client, gem_api_key, history,
                 )
             else:
                 _sql_status = "ERROR"
+                failure_box.setdefault("cause", "SqlExecError")  # 1.6.079 (D11) — EXEC_ERROR
                 enrichment_context = _sql_unavailable  # Lot Gemini 1 G16 (était « Aucun résultat »)
                 logger.warning(
                     f'{log_prefix} question="{message[:80]}" | '
@@ -997,6 +1001,7 @@ async def run_text_to_sql(message, http_client, gem_api_key, history,
             )
         else:
             _sql_status = "ERROR"
+            failure_box.setdefault("cause", "SqlGenError")  # 1.6.079 (D11) — GEN_ERROR hors 429 (SqlVertex429 gardé)
             enrichment_context = _sql_unavailable  # Lot Gemini 1 G16
             logger.warning(
                 f'{log_prefix} question="{message[:80]}" | '
@@ -1007,6 +1012,7 @@ async def run_text_to_sql(message, http_client, gem_api_key, history,
         # 1.6.055: pool lecture seule absent → SQL genere refuse (jamais de repli en ecriture).
         # ENUM chat_log.sql_status : pas de nouvelle valeur sans migration → ERROR + marqueur log.
         _sql_status = "ERROR"
+        failure_box.setdefault("cause", "SqlRoUnavailable")  # 1.6.079 (D11) — RO_UNAVAILABLE
         enrichment_context = _SQL_UNAVAILABLE_GUARD + _SQL_UNAVAILABLE_MESSAGES.get(
             lang, _SQL_UNAVAILABLE_MESSAGES["en"])
         logger.error(
@@ -1016,6 +1022,7 @@ async def run_text_to_sql(message, http_client, gem_api_key, history,
         )
     except asyncio.TimeoutError:
         _sql_status = "ERROR"
+        failure_box.setdefault("cause", "SqlTimeout")  # 1.6.079 (D11) — TIMEOUT
         enrichment_context = _sql_unavailable  # Lot Gemini 1 G16
         logger.warning(
             f'{log_prefix} question="{message[:80]}" | '
@@ -1024,6 +1031,7 @@ async def run_text_to_sql(message, http_client, gem_api_key, history,
         )
     except Exception as e:
         _sql_status = "ERROR"
+        failure_box.setdefault("cause", "SqlError")  # 1.6.079 (D11) — autre exception
         enrichment_context = _sql_unavailable  # Lot Gemini 1 G16
         logger.warning(
             f'{log_prefix} question="{message[:80]}" | '
@@ -2058,7 +2066,7 @@ async def _prepare_chat_context_base(
             "phase": _phase, "t0": _t0, "lang": lang,
             "traffic_source": traffic_source,  # 1.6.077 — étiquette seule, jamais l'IP
             "sql_query": _sql_query, "sql_status": _sql_status,
-            "sql_error_cause": _sql_failure_box.get("cause"),  # 1.6.078 (D6) — "SqlVertex429" ou None
+            "sql_error_cause": _sql_failure_box.get("cause"),  # 1.6.078 (D6) / 1.6.079 (D11) — Sql* ou None
             "grid_count": _grid_count, "has_exclusions": _has_exclusions,
             "enrichment_context": enrichment_context,
         },

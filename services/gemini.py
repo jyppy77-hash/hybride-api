@@ -81,7 +81,8 @@ async def enrich_analysis(analysis_local: str, window: str = "GLOBAL", *, http_c
 
 async def stream_gemini_chat(http_client, gem_api_key, system_prompt, contents, timeout=10.0,
                              call_type="", lang="", temperature=None,
-                             max_retries=0, failure_box=None, usage_box=None):
+                             max_retries=0, failure_box=None, usage_box=None,
+                             start_timeout_retries=1):
     """
     Async generator — stream text chunks from Gemini Vertex AI (google-genai SDK).
 
@@ -116,6 +117,14 @@ async def stream_gemini_chat(http_client, gem_api_key, system_prompt, contents, 
     1.6.055 — `usage_box` (opt-in) : out-param dict rempli en fin de flux réussi
     avec {"tokens_in", "tokens_out"} (tentative réussie uniquement) — remonté
     jusqu'à chat_log via log_from_meta.
+
+    1.6.079 (D1-D5) — interruption APRÈS au moins un morceau émis (429, autre erreur API, délai
+    inter-morceaux) : le générateur s'arrête toujours sans exception, mais le signale dans
+    `failure_box["truncated"]` ("StreamVertex429" / "StreamVertexError" / "StreamTimeout") ;
+    `failure_box["cause"]` reste réservé aux échecs sans aucun morceau émis. Une troncature n'est
+    jamais comptée comme un succès (`_record_failure`). Journal : « — truncated » (l'appelant
+    décide du repli et l'écrit). `start_timeout_retries` (défaut 1 = V71 F06 inchangé) : 0 pour
+    la relance stricte de stream_and_respond (aucune tentative en plus).
     """
     _ = http_client, gem_api_key  # noqa: F841  # V131.A DEPRECATED — paramètres ignorés
 
@@ -124,7 +133,7 @@ async def stream_gemini_chat(http_client, gem_api_key, system_prompt, contents, 
     _t0 = time.monotonic()
     _usage_tin = 0
     _usage_tout = 0
-    _timeout_retries_left = 1  # V71 F06 préservé : 1 retry transient start-timeout
+    _timeout_retries_left = start_timeout_retries  # V71 F06 préservé : 1 retry transient start-timeout
     _attempt_429 = 0           # V143 : compteur retries 429 (exponent backoff)
     _yielded_any = False       # V143 : garde anti-double-émission SSE
 
@@ -174,6 +183,7 @@ async def stream_gemini_chat(http_client, gem_api_key, system_prompt, contents, 
             # inter-chunk Vertex (ex-LIMITATION V131.A) sans tuer les démarrages lents.
             _stream_iter = stream.__aiter__()
             _first_chunk = True
+            _truncated_by_timeout = False  # 1.6.079 (D4) — délai inter-morceaux après émission
             while True:
                 _tmo = _FIRST_TOKEN_TIMEOUT if _first_chunk else _INTER_CHUNK_TIMEOUT
                 try:
@@ -182,13 +192,17 @@ async def stream_gemini_chat(http_client, gem_api_key, system_prompt, contents, 
                     break
                 except asyncio.TimeoutError:
                     logger.warning(
-                        "[STREAM] V131.F %s timeout (%.0fs) — closing stream "
+                        "[STREAM] V131.F %s timeout (%.0fs) — %s "
                         "(call_type=%s lang=%s tout=%d)",
                         "first-token" if _first_chunk else "inter-chunk",
-                        _tmo, call_type, lang, _usage_tout,
+                        _tmo, "truncated" if _yielded_any else "closing stream",  # 1.6.079 (D5)
+                        call_type, lang, _usage_tout,
                     )
                     if not _yielded_any:
                         _box["cause"] = "InterChunkTimeout"  # V143 #3
+                    else:
+                        _box["truncated"] = "StreamTimeout"  # 1.6.079 (D1/D3)
+                        _truncated_by_timeout = True
                     break
                 _first_chunk = False
 
@@ -211,6 +225,21 @@ async def stream_gemini_chat(http_client, gem_api_key, system_prompt, contents, 
                 if text:
                     _yielded_any = True
                     yield text
+
+            # 1.6.079 (D4) — délai inter-morceaux après émission = troncature, jamais un succès :
+            # _record_failure (au lieu de _record_success), appel tracé en erreur, pas de suffixe.
+            if _truncated_by_timeout:
+                if usage_box is not None:
+                    usage_box["tokens_in"], usage_box["tokens_out"] = _usage_tin, _usage_tout
+                gemini_breaker._record_failure()
+                _dur_ms = (time.monotonic() - _t0) * 1000
+                try:
+                    from services.gcp_monitoring import track_gemini_call
+                    _track_task(asyncio.ensure_future(track_gemini_call(
+                        _dur_ms, error=True, call_type=call_type, lang=lang)))
+                except Exception:
+                    pass
+                return
 
             # V131.E HOTFIX — Détection arrêt prématuré du stream (SAFETY/RECITATION/MAX_TOKENS)
             _fr_name = str(_last_finish_reason) if _last_finish_reason is not None else "STOP"
@@ -275,12 +304,20 @@ async def stream_gemini_chat(http_client, gem_api_key, system_prompt, contents, 
                     )
                 # V143 #3 — corps de l'exception loggé (le message brut DSQ vs
                 # quota était irrécupérable avec la chaîne fixe — audit 11/06)
-                logger.warning("[STREAM] Gemini 429 ResourceExhausted — fallback: %s", e)
-                _box["cause"] = "Vertex429"
+                if _yielded_any:
+                    # 1.6.079 (D1/D3/D5) — après émission : troncature signalée, pas de repli ici
+                    logger.warning("[STREAM] Gemini 429 ResourceExhausted — truncated: %s", e)
+                    _box["truncated"] = "StreamVertex429"
+                else:
+                    logger.warning("[STREAM] Gemini 429 ResourceExhausted — fallback: %s", e)
+                    _box["cause"] = "Vertex429"
+            elif _yielded_any:
+                # 1.6.079 (D1/D3/D5) — 5xx / autre erreur API après émission
+                logger.warning("[STREAM] Gemini SDK error %s — truncated: %s", type(e).__name__, e)
+                _box["truncated"] = "StreamVertexError"
             else:
                 logger.warning("[STREAM] Gemini SDK error %s: %s", type(e).__name__, e)
-                if not _yielded_any:
-                    _box["cause"] = "VertexError"  # V143 D2 — 4xx/5xx zéro-chunk
+                _box["cause"] = "VertexError"  # V143 D2 — 4xx/5xx zéro-chunk
             gemini_breaker._record_failure()  # terminal : max 1 failure/requête
             _dur_ms = (time.monotonic() - _t0) * 1000
             try:

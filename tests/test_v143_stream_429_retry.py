@@ -280,7 +280,10 @@ class TestFirstTokenTimeout:
         assert chunks == ["part0"]
         # Un chunk a été émis → pas de cause zéro-chunk
         assert "cause" not in box
-        breaker._record_success.assert_called_once()
+        # 1.6.079 (D4) — délai inter-morceaux APRÈS émission = troncature signalée, jamais un succès
+        assert box["truncated"] == "StreamTimeout"
+        breaker._record_failure.assert_called_once()
+        breaker._record_success.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_zero_token_timeout_sets_interchunktimeout(self):

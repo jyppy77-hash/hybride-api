@@ -131,11 +131,13 @@ _CALLS = _log_from_meta_calls()
 
 
 def test_tc_inventory_of_write_paths():
-    # 9 dans chat_pipeline_gemini + 2 retours anticipés dans chat_pipeline_shared = 11
+    # 11 dans chat_pipeline_gemini + 2 retours anticipés dans chat_pipeline_shared = 13
+    # (1.6.079 : 9 → 11 dans chat_pipeline_gemini — flux interrompu : événement « interrupted » en mode
+    # normal, repli après relance stricte impossible ou échouée ; chacun lit ctx["_chat_meta"], test suivant)
     per = {}
     for rel, _, _ in _CALLS:
         per[rel] = per.get(rel, 0) + 1
-    assert per == {"services/chat_pipeline_gemini.py": 9, "services/chat_pipeline_shared.py": 2}
+    assert per == {"services/chat_pipeline_gemini.py": 11, "services/chat_pipeline_shared.py": 2}
 
 
 @pytest.mark.parametrize("rel,lineno,node", _CALLS, ids=[f"{r.split('/')[-1]}:{n}" for r, n, _ in _CALLS])

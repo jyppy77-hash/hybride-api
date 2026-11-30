@@ -238,5 +238,6 @@ class TestVersion:
         # LOT 1.6.076 bump : 1.6.075 → 1.6.076 (22/11/2026 — presse : textes du chatbot (prompts « grounded » / « temps réel » / « depuis 2019 » / « ce soir », réponses toutes faites, hero EN /en/euromillions/hybride), launcher « statistiques mises à jour après chaque tirage » + 6 .po, widgets EM ES/PT/DE/NL Close / Send traduits ; cache-busters hybride-chatbot-em-{es,pt,de,nl}.js v=1.4 ; test passé en plancher)
         # LOT 1.6.077 bump : 1.6.076 → 1.6.077 (23/11/2026 — chat_log.traffic_source, compteurs admin, export CSV technique ; aucune modification des réponses du chatbot ; cache-buster admin.js v=24)
         # LOT 1.6.078 bump : 1.6.077 → 1.6.078 (26/11/2026 — anti-réintro par début de ligne en flux, relance 429 de la génération SQL + error_detail SqlVertex429, ordinaux et séparateurs des pages EM statistiques / paires, « 1er » Loto ; aucun cache-buster touché)
+        # LOT 1.6.079 bump : 1.6.078 → 1.6.079 (01/12/2026 — flux interrompu : relance stricte / événement « interrupted », error_detail Stream* / TagLeak / Sql*, filtres de sortie du bloc SQL et des balises de contexte ; cache-busters hybride-chatbot.js v=4.6, hybride-chatbot-em(-es/-pt/-de/-nl).js v=1.5, hybride-chatbot-em-en.js v=1.4)
         from config.version import APP_VERSION
-        assert tuple(int(p) for p in APP_VERSION.split(".")) >= (1, 6, 78)  # plancher (lot 1.6.078)
+        assert tuple(int(p) for p in APP_VERSION.split(".")) >= (1, 6, 79)  # plancher (lot 1.6.079)

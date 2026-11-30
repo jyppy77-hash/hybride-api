@@ -260,6 +260,7 @@
                 var botText = '';
                 var msgEl = null;
                 var buffer = '';
+                var interrupted = false;  // 1.6.079 (D6) - flux interrompu cote serveur
 
                 function processStream() {
                     return reader.read().then(function (result) {
@@ -288,6 +289,7 @@
                                             updateBubbleText(msgEl, botText);
                                         }
                                         if (evt.is_done) {
+                                            if (evt.interrupted) interrupted = true;  // 1.6.079 (D6)
                                             finalize();
                                             return;
                                         }
@@ -310,31 +312,35 @@
                         botText = botText.replace(/\[SPONSOR:[^\]]+\]/, '');
                         if (msgEl) updateBubbleText(msgEl, botText);
                     }
-                    chatHistory.push({ role: 'user', content: text });
-                    chatHistory.push({ role: 'assistant', content: botText });
-                    if (chatHistory.length > 20) chatHistory = [chatHistory[0]].concat(chatHistory.slice(-19));
-                    saveHistory();
+                    // 1.6.079 (D6) - reponse interrompue : rien n'entre dans l'historique renvoye au serveur
+                    if (!interrupted) {
+                        chatHistory.push({ role: 'user', content: text });
+                        chatHistory.push({ role: 'assistant', content: botText });
+                        if (chatHistory.length > 20) chatHistory = [chatHistory[0]].concat(chatHistory.slice(-19));
+                        saveHistory();
 
-                    if (sponsorId) {
-                        sponsorViews++;
-                        trackEvent('hybride_em_nl_chat_sponsor_view', {
-                            page: detectPage(),
-                            sponsor_id: sponsorId,
-                            message_position: messageCount
-                        });
-                        fetch('/api/sponsor/track', {
-                            method: 'POST',
-                            headers: {'Content-Type': 'application/json'},
-                            keepalive: true,
-                            body: JSON.stringify({
-                                event_type: 'sponsor-inline-shown',
+                        // 1.6.079 (C5) - compteur et suivi sponsor seulement pour une reponse complete
+                        if (sponsorId) {
+                            sponsorViews++;
+                            trackEvent('hybride_em_nl_chat_sponsor_view', {
+                                page: detectPage(),
                                 sponsor_id: sponsorId,
-                                page: window.location.pathname,
-                                lang: 'nl',
-                                device: /Mobi/.test(navigator.userAgent) ? 'mobile' : 'desktop'
-                            })
-                        }).catch(function() {});
-                        if (typeof LotoIA_track === 'function') LotoIA_track('sponsor-inline-shown', { sponsor_id: sponsorId, product_code: sponsorId });
+                                message_position: messageCount
+                            });
+                            fetch('/api/sponsor/track', {
+                                method: 'POST',
+                                headers: {'Content-Type': 'application/json'},
+                                keepalive: true,
+                                body: JSON.stringify({
+                                    event_type: 'sponsor-inline-shown',
+                                    sponsor_id: sponsorId,
+                                    page: window.location.pathname,
+                                    lang: 'nl',
+                                    device: /Mobi/.test(navigator.userAgent) ? 'mobile' : 'desktop'
+                                })
+                            }).catch(function() {});
+                            if (typeof LotoIA_track === 'function') LotoIA_track('sponsor-inline-shown', { sponsor_id: sponsorId, product_code: sponsorId });
+                        }
                     }
 
                     if (messageCount === 5) {

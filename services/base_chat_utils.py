@@ -281,8 +281,8 @@ _CODE_FALLBACK = {
 # (cross-réf structurelle avec `_FACTUAL_TAGS` de chat_pipeline_gemini.py).
 # Construit une seule fois au load (anciennement liste locale rebuilt à chaque appel).
 _INTERNAL_TAGS_PATTERNS = (
-    r'\[RÉSULTAT SQL\]',
-    r'\[RESULTAT SQL\]',
+    r'\[RÉSULTAT SQL[^\]]*\]',               # Lot 1.6.079 (D7) — + forme longue « — CHIFFRES EXACTS… », INDISPONIBLE
+    r'\[RESULTAT SQL[^\]]*\]',
     r'\[RÉSULTAT TIRAGE[^\]]*\]',
     r'\[RESULTAT TIRAGE[^\]]*\]',
     r'\[ANALYSE DE GRILLE[^\]]*\]',
@@ -314,6 +314,36 @@ _INTERNAL_TAGS_PATTERNS = (
     r'\[MESSAGE A ADAPTER[^\]]*\]',
     r'\[CONTEXTE TEMPOREL[^\]]*\]',          # V142.F-bis — anti-fuite bloc ancrage temporel
     r'\[STATS PAR NUM[EÉ]RO[^\]]*\]',        # Lot 1.6.065 — bloc stats par numéro (A)
+    # Lot 1.6.079 (D7) — balises de contexte réellement envoyées à Gemini (vérification V4 du lot) :
+    # tirage introuvable / erreur ES + PT (chat_pipeline_shared.py, _TIRAGE_NOT_FOUND_*, _TIRAGE_ERROR_GUARD)
+    r'\[RESULTADO SORTEO[^\]]*\]',
+    r'\[RESULTADO SORTEIO[^\]]*\]',
+    # tirage à venir / pas de tirage ce jour (_DRAW_PENDING_CTA_*, _NO_DRAW_THIS_DAY_*), Phase GEO EM
+    # (_EM_COUNTRY_CONTEXT), contexte pédagogique (stats_analysis.PEDAGOGICAL_CONTEXT, prompt système)
+    r'\[CONTEXTE (?:TIRAGE À VENIR|PAS DE TIRAGE CE JOUR|GÉOGRAPHIQUE|PÉDAGOGIQUE)[^\]]*\]',
+    r'\[UPCOMING DRAW CONTEXT[^\]]*\]',
+    r'\[NO DRAW THIS DAY CONTEXT[^\]]*\]',
+    r'\[CONTEXTO (?:SORTEO PRÓXIMO|SORTEIO PRÓXIMO|SIN SORTEO|SEM SORTEIO|GEOGRÁFICO)[^\]]*\]',
+    r'\[KONTEXT (?:BEVORSTEHENDE ZIEHUNG|KEINE ZIEHUNG)[^\]]*\]',
+    r'\[CONTEXT (?:AANSTAANDE TREKKING|GEEN TREKKING)[^\]]*\]',
+    r'\[EUROMILLIONS GEOGRA[^\]]*\]',
+    # donnée unique (_TIRAGE_SINGLE_DATE_GUARD) + avertissement « numéros du tirage indisponibles » (Phase 1)
+    r'\[AVERTISSEMENT[^\]]*\]',
+    r'\[WARNING — SINGLE DATA[^\]]*\]',
+    r'\[ADVERTENCIA — DATO ÚNICO[^\]]*\]',
+    r'\[AVISO — DADO ÚNICO[^\]]*\]',
+    r'\[WARNUNG — EINZELNE DATEN[^\]]*\]',
+    r'\[WAARSCHUWING — ENKEL GEGEVEN[^\]]*\]',
+    # erreurs de génération Phase G (_PHASE_G_FALLTHROUGH_CONTEXT, « [ERREUR GÉNÉRATION] » des contraintes)
+    r'\[ERREUR GÉNÉRATION[^\]]*\]',
+    r'\[HYBRIDE GENERATION ERROR[^\]]*\]',
+    r'\[ERROR GENERACIÓN HYBRIDE[^\]]*\]',
+    r'\[ERRO GERAÇÃO HYBRIDE[^\]]*\]',
+    r'\[FEHLER HYBRIDE-GENERIERUNG[^\]]*\]',
+    r'\[FOUT HYBRIDE-GENERATIE[^\]]*\]',
+    # blocs du prompt système (chat_pipeline_shared.py : langue forcée, ANTI_REINTRO_BLOCK)
+    r'\[LANGUE — RÈGLE OBLIGATOIRE[^\]]*\]',
+    r'\[RAPPEL CRITIQUE[^\]]*\]',
     # V141 A.1 — BUG #3 (cas H4 06/05/2026) — pattern global tags fermants `[/...]`
     # Couvre [/RÉSULTAT TIRAGE], [/GRILLE GÉNÉRÉE PAR HYBRIDE], [/DONNÉES TEMPS RÉEL],
     # [/BREAKDOWN — Critères], etc. Caractères : lettres latines accentuées + chiffres
@@ -350,10 +380,89 @@ _INTERNAL_TAGS_TRANSLATED_RE = re.compile(
 )
 
 
-def _strip_markup(text: str) -> tuple[str, bool]:
-    """1re étape de _clean_response (1.6.078 : extraite telle quelle, ordre inchangé) :
+# ────────────────────────────────────────────
+# Lot 1.6.079 (D8) — lignes brutes du bloc [RÉSULTAT SQL] (base_chat_sql._format_sql_result)
+# ────────────────────────────────────────────
+# Ligne interne = ligne ENTIÈRE « clé: nombre | clé: nombre [| …] » (≥ 2 segments, nombre entier ou
+# décimal), ou la consigne V111, ou le compteur « … (N résultats au total, 20 premiers affichés) ».
+# Clé : nom de colonne tel que le renvoie MySQL (`[\w()*]` : lettres, chiffres, _, et COUNT(*) ; ≤ 64
+# caractères = longueur max d'un identifiant MySQL), « : » collé à la clé comme dans _format_sql_result
+# (`f"{key}: {val}"`). Écart E1 du lot (motif de référence : `[^:|\n]+`) : avec espaces et ponctuation
+# dans la clé, toute ligne de prose resterait retenue en flux jusqu'à son « \n » (latence, tests T-C du
+# 1.6.078) ; ici une ligne de prose est libérée dès la fin de son premier mot.
+# Lignes de `_RAWLINE_HOLD_CAP` caractères ou plus : jamais internes (même règle en flux et sur le
+# texte entier → invariant exact, sans divergence au plafond).
+_RAWLINE_HOLD_CAP = 200
+_SQL_ROW_KEY = r"[\w()*]{1,64}"
+_SQL_ROW_NUM = r"\d+(?:[.,]\d+)?"
+_SQL_ROW_SEG = _SQL_ROW_KEY + r":\s*" + _SQL_ROW_NUM + r"\s*\|\s*"
+_SQL_ROW_LINE_RE = re.compile(r"\s*(?:" + _SQL_ROW_SEG + r")+" + _SQL_ROW_KEY + r":\s*" + _SQL_ROW_NUM + r"\s*")
+# Début de ligne qui PEUT encore devenir une ligne « clé: nombre | … » (sur-ensemble des préfixes :
+# retenir trop longtemps ne coûte que de la latence, jamais une divergence).
+_SQL_ROW_PREFIX_RE = re.compile(
+    r"\s*(?:" + _SQL_ROW_SEG + r")*"
+    r"(?:[\w()*]{0,64}|" + _SQL_ROW_KEY + r":\s*(?:\d+(?:[.,]\d*)?\s*)?)"
+)
+# Textes internes de _format_sql_result (base_chat_sql.py), recopiés à l'identique (import circulaire) ;
+# égalité vérifiée par tests/test_lot_1_6_079.py.
+_SQL_V111_LINE = "(UN tirage par ligne — ne JAMAIS coller deux tirages sur la même ligne)"
+_SQL_COUNT_LINE_RE = re.compile(r"\s*\.\.\. \(\d+ résultats au total, \d+ premiers affichés\)\s*")
+_SQL_COUNT_HEAD = "... ("
+
+
+def _is_internal_line(line: str) -> bool:
+    """1.6.079 (D8) — vrai si la ligne entière (sans \\n) est une ligne brute du bloc SQL."""
+    if len(line) >= _RAWLINE_HOLD_CAP:
+        return False
+    return bool(_SQL_ROW_LINE_RE.fullmatch(line) or line.strip() == _SQL_V111_LINE
+                or _SQL_COUNT_LINE_RE.fullmatch(line))
+
+
+def _line_may_be_internal(prefix: str) -> bool:
+    """1.6.079 (D8) — vrai si ce début de ligne (sans \\n) peut encore devenir une ligne interne."""
+    if len(prefix) >= _RAWLINE_HOLD_CAP:
+        return False
+    if _SQL_ROW_PREFIX_RE.fullmatch(prefix):
+        return True
+    s = prefix.lstrip()
+    if _SQL_V111_LINE.startswith(s) or (s.startswith(_SQL_V111_LINE) and not s[len(_SQL_V111_LINE):].strip()):
+        return True
+    return _SQL_COUNT_HEAD.startswith(s) or s.startswith(_SQL_COUNT_HEAD)
+
+
+def _strip_internal_lines(text: str) -> str:
+    """1.6.079 (D8) — retire chaque ligne interne entière, avec son \\n final s'il existe (texte entier)."""
+    if "\n" not in text and not _is_internal_line(text):
+        return text
+    lines = text.split("\n")
+    out = []
+    for i, ln in enumerate(lines):
+        if _is_internal_line(ln):
+            logger.warning("Internal SQL line stripped: %s", ln.strip()[:80])
+            continue
+        out.append(ln if i == len(lines) - 1 else ln + "\n")
+    return "".join(out)
+
+
+# 1.6.079 (D10) — balise SQL longue / INDISPONIBLE (toute forme autre que « [RÉSULTAT SQL] » nu)
+_SQL_LONG_TAG_RE = re.compile(r"\[R[ÉE]SULTAT SQL[^\]]+\]")
+
+
+def _has_tag_leak(raw: str) -> bool:
+    """1.6.079 (D10) — vrai si le texte BRUT de Gemini (avant filtrage) contient la balise SQL longue /
+    INDISPONIBLE ou une ligne interne du bloc SQL (motif D8)."""
+    if not raw:
+        return False
+    if _SQL_LONG_TAG_RE.search(raw):
+        return True
+    return any(_is_internal_line(ln) for ln in raw.split("\n"))
+
+
+def _strip_markup_chunk(text: str) -> tuple[str, bool]:
+    """Étapes « par morceau » de _strip_markup (1.6.078 : extraite telle quelle, ordre inchangé) :
     blocs de code, tags internes FR, noms de blocs traduits (CF-7), caractères non latins.
-    Renvoie (texte, bloc_de_code_retiré)."""
+    Renvoie (texte, bloc_de_code_retiré). 1.6.079 : utilisée seule par StreamBuffer (les lignes
+    internes y sont traitées par _rawline_lines, ligne par ligne)."""
     # F05 V86: supprimer les blocs ```tool_code / ```python hallucines par Gemini
     _had_code_block = bool(_RE_CODE_BLOCK.search(text))
     if _had_code_block:
@@ -365,6 +474,13 @@ def _strip_markup(text: str) -> tuple[str, bool]:
     # Supprimer les caracteres CJK/non-latin injectes par Gemini
     text = _strip_non_latin(text)
     return text, _had_code_block
+
+
+def _strip_markup(text: str) -> tuple[str, bool]:
+    """1re étape de _clean_response (texte entier) : _strip_markup_chunk puis, 1.6.079 (D8),
+    retrait des lignes internes du bloc SQL. Renvoie (texte, bloc_de_code_retiré)."""
+    text, _had_code_block = _strip_markup_chunk(text)
+    return _strip_internal_lines(text), _had_code_block
 
 
 def _compact_whitespace(text: str) -> str:
@@ -421,6 +537,11 @@ class StreamBuffer:
       3. _emit_clean : compaction + \\n et espaces de bord (1.6.055, inchangé).
     Invariant : la concaténation du flux == _clean_response(texte entier), pour tout découpage,
     sauf au plafond _REINTRO_HOLD_CAP (voir _reintro_lines).
+
+    1.6.079 (D8) — entre 1 et 2 : _rawline_lines retient un début de ligne tant qu'il peut devenir une
+    ligne interne du bloc SQL (« clé: nombre | … », consigne V111, compteur) et la retire entière à son
+    \\n (même règle que _strip_internal_lines sur le texte entier ; lignes ≥ _RAWLINE_HOLD_CAP jamais
+    internes → aucune divergence). flush(truncated=True) : la ligne retenue est abandonnée.
     """
 
     def __init__(self):
@@ -430,6 +551,56 @@ class StreamBuffer:
         self._last_char = ""    # 1.6.055 — dernier caractere emis (dedoublonnage espace de bord)
         self._ri_hold = ""      # 1.6.078 — texte nettoyé retenu (auto-présentation encore possible)
         self._ri_prev = ""      # 1.6.078 — caractère nettoyé juste avant _ri_hold ("" = début de réponse)
+        self._ln_hold = ""      # 1.6.079 — début de ligne retenu (ligne interne SQL encore possible)
+        self._ln_free = False   # 1.6.079 — ligne en cours déjà jugée non interne (libre jusqu'au \n)
+
+    def _rawline_lines(self, text: str, *, final: bool, truncated: bool = False) -> str:
+        """1.6.079 (D8) — retrait des lignes internes du bloc SQL, ligne par ligne (texte après
+        _strip_markup_chunk). Décision sur la ligne ENTIÈRE à son \\n (ou en fin de flux) ; une ligne
+        libérée plus tôt l'est seulement quand elle ne peut plus être interne."""
+        out = []
+        i = 0
+        n = len(text)
+        while i < n:
+            j = text.find("\n", i)
+            if self._ln_free:
+                if j == -1:
+                    out.append(text[i:])
+                    i = n
+                    break
+                out.append(text[i:j + 1])
+                self._ln_free = False
+                i = j + 1
+                continue
+            if j == -1:
+                line = self._ln_hold + text[i:]
+                if _line_may_be_internal(line):
+                    self._ln_hold = line
+                else:
+                    out.append(line)
+                    self._ln_hold = ""
+                    self._ln_free = True
+                i = n
+                break
+            line = self._ln_hold + text[i:j]
+            self._ln_hold = ""
+            if _is_internal_line(line):
+                logger.warning("Internal SQL line stripped: %s", line.strip()[:80])
+            else:
+                out.append(line + "\n")
+            i = j + 1
+        if final:
+            if self._ln_hold:
+                if truncated:
+                    logger.warning("Internal SQL line candidate dropped on truncation: %s",
+                                   self._ln_hold.strip()[:80])
+                elif _is_internal_line(self._ln_hold):
+                    logger.warning("Internal SQL line stripped: %s", self._ln_hold.strip()[:80])
+                else:
+                    out.append(self._ln_hold)
+            self._ln_hold = ""
+            self._ln_free = False
+        return "".join(out)
 
     def _reintro_lines(self, text: str, *, final: bool) -> str:
         """1.6.078 — anti-réintro par début de ligne réel (texte après _strip_markup).
@@ -479,18 +650,21 @@ class StreamBuffer:
         self._ri_prev = s[-1] if s else ""
         return "".join(out)
 
-    def _emit(self, raw: str, *, final: bool = False) -> str:
-        """1.6.078 — morceau sûr → _strip_markup → _reintro_lines → _emit_clean.
+    def _emit(self, raw: str, *, final: bool = False, truncated: bool = False) -> str:
+        """1.6.078 — morceau sûr → _strip_markup_chunk → (1.6.079) _rawline_lines → _reintro_lines
+        → _emit_clean.
 
         Mêmes étapes, dans le même ordre, que _clean_response(texte entier) ; l'anti-réintro est
-        appliqué par _reintro_lines (début de ligne réel) et non par morceau.
+        appliqué par _reintro_lines (début de ligne réel) et non par morceau ; les lignes internes
+        du bloc SQL par _rawline_lines (ligne entière).
         """
-        text, had_code_block = _strip_markup(raw)
+        text, had_code_block = _strip_markup_chunk(raw)
         if had_code_block:
             # F05 — repli par morceau, comme avant 1.6.078 (_clean_response, langue par défaut)
             compact = _compact_whitespace(text)
             if not compact or len(compact.strip()) < 10:
                 text = _CODE_FALLBACK["fr"]
+        text = self._rawline_lines(text, final=final, truncated=truncated)
         return self._emit_clean(self._reintro_lines(text, final=final))
 
     def _emit_clean(self, text: str) -> str:
@@ -538,12 +712,14 @@ class StreamBuffer:
         self.buffer = ""
         return cleaned
 
-    def flush(self) -> str:
+    def flush(self, *, truncated: bool = False) -> str:
         """Flush le reste du buffer a la fin du stream (\\n finaux jetes ≡ strip de fin).
 
         1.6.078 : libère aussi le texte retenu par _reintro_lines (fin du flux = issue certaine).
+        1.6.079 (D8) : truncated=True (flux interrompu) → la ligne retenue par _rawline_lines est
+        abandonnée, jamais libérée.
         """
-        cleaned = self._emit(self.buffer, final=True)
+        cleaned = self._emit(self.buffer, final=True, truncated=truncated)
         self.buffer = ""
         self._pending_nl = ""
         return cleaned

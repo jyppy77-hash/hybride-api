@@ -5,6 +5,23 @@ Tous les fichiers du projet DOIVENT importer depuis ce module.
 import os
 from datetime import date
 
+# LOT 1.6.079 — Flux interrompu, fuite du bloc SQL, error_detail (Release 1.6.079, 01/12/2026 ;
+# audit P1 du 30/11, décisions D1-D11). Aucun prompt, aucun .po.
+# A (D1-D5) : interruption Gemini APRÈS émission (429, autre erreur API, délai inter-morceaux) signalée par
+# stream_gemini_chat (failure_box["truncated"]), jamais comptée comme un succès (_record_failure). Mode strict :
+# texte tronqué jeté, 1 relance complète (disjoncteur fermé, < 10 s depuis la 1re tentative, 2 s + U(0,1 s),
+# sans relance V143), sinon repli de saturation. Mode normal : événement final « interrupted ». error_detail
+# StreamVertex429 / StreamTimeout / StreamVertexError, is_error=1. Journal « — fallback » seulement si repli
+# envoyé, sinon « — truncated ».
+# B (D6) : front (7 fichiers chatbot) : réponse « interrupted » non poussée dans l'historique ; cache-busters
+# hybride-chatbot.js v=4.6, hybride-chatbot-em(-es/-pt/-de/-nl).js v=1.5, hybride-chatbot-em-en.js v=1.4.
+# C (D7-D8) : filtres de sortie : [RÉSULTAT SQL…] avec suffixe (forme longue, INDISPONIBLE) + balises de
+# contexte envoyées à Gemini ; lignes internes du bloc SQL (« clé: nombre | … », consigne V111, compteur)
+# retirées entières (StreamBuffer : rétention de ligne, abandon sur troncature) ; flux == texte entier.
+# D (D10-D11) : error_detail TagLeak (fuite filtrée) ; sql_status ERROR → SqlExecError / SqlGenError /
+# SqlRoUnavailable / SqlTimeout / SqlError (SqlVertex429 inchangé). Préséance dans log_from_meta.
+# Bump requis : ETag HTML lié à APP_VERSION.
+
 # LOT 1.6.078 — Troncature anti-réintro en flux, relance 429 SQL, ordinaux (Release 1.6.078, 26/11/2026 ; audit P1
 # du 24/11, décisions D1-D10). Aucun prompt, aucun .po, aucun cache-buster.
 # A (D1-D3) : l'anti-réintro F14 n'est plus appliqué par morceau dans StreamBuffer (le `^` du motif valait au
@@ -507,9 +524,9 @@ from datetime import date
 # V141 A.4 UX Fixes (Release 1.6.029, 13/05/2026) — rappel :
 #   Fix 1 rating popup 3 tiers (low 1-2 obligatoire / mid / high optionnels) sur 7 widgets +
 #   Fix 2 Phase OUT_OF_SCOPE_LOTTERY 25 patterns + cross-sell EM↔Loto + defense-in-depth Phase A.
-APP_VERSION = "1.6.078"
+APP_VERSION = "1.6.079"
 APP_NAME = "LotoIA"
-VERSION_DATE = "2026-11-26"
+VERSION_DATE = "2026-12-01"
 
 # Sitemap lastmod — auto-generated at import time (= deploy time on Cloud Run).
 # Override via DEPLOY_DATE env var in CI/CD if needed.

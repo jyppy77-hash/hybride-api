@@ -374,12 +374,12 @@ def render_template(
 
             # JS paths — chatbot per language (S01: full E4 coverage)
             "chatbot_js": {
-                "en": "/ui/en/euromillions/static/hybride-chatbot-em-en.js?v=1.3",
-                "es": "/ui/static/hybride-chatbot-em-es.js?v=1.4",
-                "pt": "/ui/static/hybride-chatbot-em-pt.js?v=1.4",
-                "de": "/ui/static/hybride-chatbot-em-de.js?v=1.4",
-                "nl": "/ui/static/hybride-chatbot-em-nl.js?v=1.4",
-            }.get(lang, "/ui/static/hybride-chatbot-em.js?v=1.4"),
+                "en": "/ui/en/euromillions/static/hybride-chatbot-em-en.js?v=1.4",
+                "es": "/ui/static/hybride-chatbot-em-es.js?v=1.5",
+                "pt": "/ui/static/hybride-chatbot-em-pt.js?v=1.5",
+                "de": "/ui/static/hybride-chatbot-em-de.js?v=1.5",
+                "nl": "/ui/static/hybride-chatbot-em-nl.js?v=1.5",
+            }.get(lang, "/ui/static/hybride-chatbot-em.js?v=1.5"),
             "rating_js": "/ui/static/rating-popup.js?v=10",
 
             # Gambling help

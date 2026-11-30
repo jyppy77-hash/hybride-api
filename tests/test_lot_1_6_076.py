@@ -343,7 +343,9 @@ def test_ti_widgets(lang):
     assert "(LI.chatbot_close_label || '" in src
     assert "(LI.chatbot_send_label || '" in src
     tpl = _read("config/templates.py")
-    assert f'"/ui/static/hybride-chatbot-em-{lang}.js?v=1.4"' in tpl
+    # 1.6.079 : égalité stricte ?v=1.4 passée en plancher (cache-buster porté à 1.5 par la garde D6)
+    m = re.search(r'"/ui/static/hybride-chatbot-em-' + lang + r'\.js\?v=(\d+)\.(\d+)"', tpl)
+    assert m and (int(m.group(1)), int(m.group(2))) >= (1, 4)
 
 
 # ═══════════════════════════════════════════════════════
