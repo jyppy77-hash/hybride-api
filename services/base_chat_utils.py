@@ -302,6 +302,7 @@ _INTERNAL_TAGS_PATTERNS = (
     r'\[Page:\s*[^\]]*\]',
     r'\[Question utilisateur[^\]]*\]',
     r'\[CONTEXTE CONTINUATION[^\]]*\]',
+    r'\[CONTENU FILTR[ÉE]\]',               # Lot 1.6.080 (D4-a) — libellé de _sanitize_history_message
     r'\[FR[EÉ]QUENCE SUR LA P[EÉ]RIODE[^\]]*\]',
     r'\[FREQUENCE SUR LA PERIODE[^\]]*\]',
     r'\[PROGRESSION[^\]]*\]',

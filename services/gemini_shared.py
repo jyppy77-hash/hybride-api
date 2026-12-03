@@ -250,12 +250,13 @@ async def enrich_analysis_base(
     # V131.A — breaker state check manuel (ex-`_breaker.call` qui wrappait httpx.post)
     if _breaker.state == _breaker.OPEN:
         logger.warning(f"{log_prefix} Circuit breaker ouvert — fallback")
-        return {"analysis_enriched": analysis_local, "source": "fallback_circuit"}
+        return {"analysis_enriched": analysis_local, "source": "fallback_circuit", "ai_generated": False}
 
     system_instruction_text = _instructions.get(lang, _instructions["fr"])
     logger.debug(f"{log_prefix} Prompt construit ({len(prompt)} chars), appel Gemini Vertex...")
 
-    _fallback_local = {"analysis_enriched": analysis_local, "source": "hybride_local"}
+    # 1.6.080 (D17, art. 50(2)) — ai_generated : vrai seulement si le texte renvoyé vient de Gemini
+    _fallback_local = {"analysis_enriched": analysis_local, "source": "hybride_local", "ai_generated": False}
     _t0 = time.monotonic()
 
     try:
@@ -284,7 +285,7 @@ async def enrich_analysis_base(
     except CircuitOpenError:
         # Race : state flipped entre check et appel — traiter comme circuit
         logger.warning(f"{log_prefix} Circuit breaker ouvert (race) — fallback")
-        return {"analysis_enriched": analysis_local, "source": "fallback_circuit"}
+        return {"analysis_enriched": analysis_local, "source": "fallback_circuit", "ai_generated": False}
     except asyncio.TimeoutError:
         logger.warning(f"{log_prefix} Timeout Gemini Vertex (10s) — fallback")
         _breaker._record_failure()
@@ -342,7 +343,7 @@ async def enrich_analysis_base(
 
     if enriched_text:
         logger.info(f"{log_prefix} Gemini Vertex OK")
-        return {"analysis_enriched": enriched_text, "source": "gemini_enriched"}
+        return {"analysis_enriched": enriched_text, "source": "gemini_enriched", "ai_generated": True}
 
     logger.warning(f"{log_prefix} Reponse Gemini vide — fallback local")
     return _fallback_local

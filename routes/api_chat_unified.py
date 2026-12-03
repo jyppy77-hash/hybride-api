@@ -102,6 +102,8 @@ async def unified_pitch_grilles(request: Request, game: ValidGame):
             lang=payload.lang if hasattr(payload, "lang") else "fr",
         )
 
+    # 1.6.080 (D17, art. 50(2)) — pitchs rédigés par Gemini (cache compris) ⇔ success ; erreur → repli front.
+    result["ai_generated"] = bool(result.get("success"))
     status = result.pop("status_code", 200)
     if status != 200:
         return JSONResponse(status_code=status, content=result)

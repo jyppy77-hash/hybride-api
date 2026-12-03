@@ -657,7 +657,8 @@ def test_th_migration():
 # MD5 du contenu normalisé (CR retirés, valeur de <span class="app-version"> neutralisée) : stable quelle que
 # soit la fin de ligne du checkout ; le bump 1.6.077 ne change que la version du pied de page Loto.
 _PRIVACY_NORMALIZED_MD5 = {
-    "ui/politique-confidentialite.html": "8ac97016c3228aa9211ff1329dfb2aaf",
+    # 1.6.080 : 8ac97016c3228aa9211ff1329dfb2aaf → 9261166f060d8b19de0c9c1ce46d403b (seul écart : contact-form.js ?v=4 → ?v=5, D13)
+    "ui/politique-confidentialite.html": "9261166f060d8b19de0c9c1ce46d403b",
     "ui/templates/em/confidentialite.html": "08a88577a20ce0d5b1a513847085620f",
 }
 

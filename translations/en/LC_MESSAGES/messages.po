@@ -358,6 +358,9 @@ msgid ""
 "par intelligence artificielle. Sans aucun lien avec les produits de "
 "literie ou les accessoires."
 msgstr ""
+"French statistical analysis platform for the Loto and EuroMillions "
+"powered by artificial intelligence. No connection whatsoever with bedding"
+" products or accessories."
 
 #: ui/templates/em/a-propos.html:61
 msgid "À propos de LotoIA — Analyse Statistique EuroMillions"
@@ -3331,6 +3334,8 @@ msgid ""
 "Documentation technique du moteur HYBRIDE : 5 algorithmes combinés, API "
 "REST temps réel, infrastructure Cloud Run."
 msgstr ""
+"Technical documentation of the HYBRIDE engine: 5 combined algorithms, "
+"real-time REST API, Cloud Run infrastructure."
 
 #: ui/templates/em/moteur.html:102
 msgid "Vue d'ensemble"
@@ -3578,6 +3583,8 @@ msgid ""
 "Suivez les actualités du module EuroMillions de LotoIA : évolutions du "
 "moteur HYBRIDE, nouvelles fonctionnalités et mises à jour."
 msgstr ""
+"Follow the news of the LotoIA EuroMillions module: HYBRIDE engine "
+"developments, new features and updates."
 
 #: ui/templates/em/news.html:42
 msgid "Actualités EuroMillions — Moteur HYBRIDE et Nouvelles Fonctionnalités"
@@ -5783,3 +5790,32 @@ msgstr "An idea, a comment, a problem?"
 #. News merci / audience (Release 1.6.071, 14/11/2026)
 msgid "chacun de vos retours compte."
 msgstr "every piece of feedback counts."
+
+#. Lot 1.6.080 (bloc 5) — JSON-LD EM, traduit le 03/12/2026
+#: ui/templates/em/methodologie.html:56
+msgid "Données statistiques EuroMillions — Méthodologie HYBRIDE"
+msgstr "EuroMillions statistical data — HYBRIDE methodology"
+
+#. Lot 1.6.080 (bloc 5) — JSON-LD EM, traduit le 03/12/2026
+#: ui/templates/em/methodologie.html:57
+msgid ""
+"Jeu de données statistiques des tirages EuroMillions analysés selon la "
+"méthodologie « 5 ans + 2 » par le moteur HYBRIDE."
+msgstr ""
+"Statistical dataset of EuroMillions draws analysed with the \"5 years + "
+"2\" methodology by the HYBRIDE engine."
+
+#. Lot 1.6.080 (bloc 5) — JSON-LD EM, traduit le 03/12/2026
+#: ui/templates/em/a-propos.html:38 ui/templates/em/a-propos.html:81
+msgid "Fondateur & Lead Developer"
+msgstr "Founder & Lead Developer"
+
+#. Lot 1.6.080 (bloc 5) — JSON-LD EM, traduit le 03/12/2026
+#: ui/templates/em/a-propos.html:39 ui/templates/em/a-propos.html:83
+msgid "Intelligence Artificielle"
+msgstr "Artificial Intelligence"
+
+#. Lot 1.6.080 (bloc 5) — JSON-LD EM, traduit le 03/12/2026
+#: ui/templates/em/a-propos.html:39 ui/templates/em/a-propos.html:83
+msgid "Probabilités"
+msgstr "Probability"

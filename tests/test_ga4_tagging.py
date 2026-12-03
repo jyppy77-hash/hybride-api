@@ -56,9 +56,9 @@ _EXPECTED_VERSIONS = {
     "cookie-consent.js": "8",
     "rating-popup.js": "10",
     "sponsor-popup.js": "11",
-    "sponsor-popup75.js": "19",
+    "sponsor-popup75.js": "20",  # 1.6.080 (D17) : 19 → 20
     "sponsor-popup-em.js": "11",
-    "sponsor-popup75-em.js": "14",
+    "sponsor-popup75-em.js": "15",  # 1.6.080 (D17) : 14 → 15
 }
 
 # Nombre minimal de références attendues (garde-fou contre un scan vide)

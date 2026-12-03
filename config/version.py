@@ -5,6 +5,18 @@ Tous les fichiers du projet DOIVENT importer depuis ce module.
 import os
 from datetime import date
 
+# LOT 1.6.080 — Phase A (Release 1.6.080, 06/12/2026 ; audit P1 du 02/12, décisions Jyppy du 03/12, option A).
+# Aucun prompt, aucun .pot régénéré. 6 blocs :
+# 1 (D2) : marqueur « moins » (6 langues) prioritaire sur les motifs DESC génériques → frequence_asc ;
+#   « du plus au moins » reste DESC (base_chat_detect_correlation.py, Loto + EM).
+# 2 (D4-a) : [CONTENU FILTRÉ] ajouté au filtre de sortie (texte entier et flux), 57 → 58 motifs.
+# 3 (D11) : get_environment() LOCAL / PROD / STAGING selon la valeur de K_SERVICE ; is_production() inchangé.
+# 4 (D13) : contact-form.js branche 429 → clé LI.contact_rate_limit (6 langues), ?v=4 → ?v=5.
+# 5 : JSON-LD EM traduits (Dataset méthodologie, msgstr vides a-propos / moteur / news, jobTitle et
+#   knowsAbout de a-propos) dans les 5 .po.
+# 6 (D17, art. 50(2)) : champ ai_generated (événement SSE final, pitch, META texte / local) et attribut
+#   data-ai-generated (7 JS chatbot, 4 JS pitch, 2 JS META) ; cache-busters des 13 JS montés.
+
 # LOT 1.6.079 — Flux interrompu, fuite du bloc SQL, error_detail (Release 1.6.079, 01/12/2026 ;
 # audit P1 du 30/11, décisions D1-D11). Aucun prompt, aucun .po.
 # A (D1-D5) : interruption Gemini APRÈS émission (429, autre erreur API, délai inter-morceaux) signalée par
@@ -524,9 +536,9 @@ from datetime import date
 # V141 A.4 UX Fixes (Release 1.6.029, 13/05/2026) — rappel :
 #   Fix 1 rating popup 3 tiers (low 1-2 obligatoire / mid / high optionnels) sur 7 widgets +
 #   Fix 2 Phase OUT_OF_SCOPE_LOTTERY 25 patterns + cross-sell EM↔Loto + defense-in-depth Phase A.
-APP_VERSION = "1.6.079"
+APP_VERSION = "1.6.080"
 APP_NAME = "LotoIA"
-VERSION_DATE = "2026-12-01"
+VERSION_DATE = "2026-12-06"
 
 # Sitemap lastmod — auto-generated at import time (= deploy time on Cloud Run).
 # Override via DEPLOY_DATE env var in CI/CD if needed.

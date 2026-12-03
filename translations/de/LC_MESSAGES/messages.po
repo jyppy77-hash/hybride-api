@@ -6061,3 +6061,32 @@ msgstr "Eine Idee, eine Anmerkung, ein Problem?"
 #. News merci / audience (Release 1.6.071, 14/11/2026)
 msgid "chacun de vos retours compte."
 msgstr "jede Rückmeldung zählt."
+
+#. Lot 1.6.080 (bloc 5) — JSON-LD EM, traduit le 03/12/2026
+#: ui/templates/em/methodologie.html:56
+msgid "Données statistiques EuroMillions — Méthodologie HYBRIDE"
+msgstr "Statistische EuroMillions-Daten — HYBRIDE-Methodik"
+
+#. Lot 1.6.080 (bloc 5) — JSON-LD EM, traduit le 03/12/2026
+#: ui/templates/em/methodologie.html:57
+msgid ""
+"Jeu de données statistiques des tirages EuroMillions analysés selon la "
+"méthodologie « 5 ans + 2 » par le moteur HYBRIDE."
+msgstr ""
+"Statistischer Datensatz der EuroMillions-Ziehungen, ausgewertet nach der "
+"Methodik „5 Jahre + 2“ durch die HYBRIDE-Engine."
+
+#. Lot 1.6.080 (bloc 5) — JSON-LD EM, traduit le 03/12/2026
+#: ui/templates/em/a-propos.html:38 ui/templates/em/a-propos.html:81
+msgid "Fondateur & Lead Developer"
+msgstr "Gründer & Lead Developer"
+
+#. Lot 1.6.080 (bloc 5) — JSON-LD EM, traduit le 03/12/2026
+#: ui/templates/em/a-propos.html:39 ui/templates/em/a-propos.html:83
+msgid "Intelligence Artificielle"
+msgstr "Künstliche Intelligenz"
+
+#. Lot 1.6.080 (bloc 5) — JSON-LD EM, traduit le 03/12/2026
+#: ui/templates/em/a-propos.html:39 ui/templates/em/a-propos.html:83
+msgid "Probabilités"
+msgstr "Wahrscheinlichkeitsrechnung"

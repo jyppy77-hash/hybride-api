@@ -478,6 +478,7 @@ async def unified_meta_analyse_local(
                 "chance": {"labels": secondary_labels, "values": secondary_values},
                 "analysis": analysis_text,
                 "pdf": False,
+                "ai_generated": False,  # 1.6.080 (D17) — analyse locale, sans Gemini
                 "all_frequencies": {
                     "boules": {str(k): v for k, v in freq_map.items()},
                     "secondary": {str(k): v for k, v in secondary_freq.items()},
@@ -516,6 +517,7 @@ async def unified_meta_analyse_local(
                 "graph_etoiles": {"labels": secondary_labels, "values": secondary_values},
                 "analysis": analysis_text,
                 "pdf": False,
+                "ai_generated": False,  # 1.6.080 (D17) — analyse locale, sans Gemini
                 "all_frequencies": {
                     "boules": {str(k): v for k, v in freq_map.items()},
                     "secondary": {str(k): v for k, v in secondary_freq.items()},
@@ -543,12 +545,12 @@ async def unified_meta_analyse_local(
         logger.error(f"Erreur /api/{cfg.slug}/meta-analyse-local: {e}")
         if is_loto:
             return JSONResponse(status_code=500, content={
-                "success": False, "graph": None, "analysis": None, "pdf": False,
+                "success": False, "graph": None, "analysis": None, "pdf": False, "ai_generated": False,
                 "meta": {"source": "ERROR", "error": "Erreur interne lors de l'analyse"},
             })
         return JSONResponse(status_code=500, content={
             "success": False, "graph_boules": None, "graph_etoiles": None,
-            "analysis": None, "pdf": False,
+            "analysis": None, "pdf": False, "ai_generated": False,
             "meta": {"source": "ERROR", "error": "Erreur interne lors de l'analyse"},
         })
 

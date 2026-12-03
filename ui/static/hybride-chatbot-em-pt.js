@@ -261,6 +261,7 @@
                 var msgEl = null;
                 var buffer = '';
                 var interrupted = false;  // 1.6.079 (D6) - flux interrompu cote serveur
+                var aiGenerated = null;  // 1.6.080 (D17) - champ ai_generated de l'evenement final
 
                 function processStream() {
                     return reader.read().then(function (result) {
@@ -290,6 +291,7 @@
                                         }
                                         if (evt.is_done) {
                                             if (evt.interrupted) interrupted = true;  // 1.6.079 (D6)
+                                            if (typeof evt.ai_generated === 'boolean') aiGenerated = evt.ai_generated;  // 1.6.080 (D17)
                                             finalize();
                                             return;
                                         }
@@ -307,6 +309,9 @@
                         removeTyping();
                         addMessage(botText, 'bot');
                     }
+                    // 1.6.080 (D17, art. 50(2)) - marquage lisible par machine de la bulle (aucun texte visible)
+                    var aiBubble = msgEl || messagesArea.lastElementChild;
+                    if (aiBubble && aiGenerated !== null) aiBubble.setAttribute('data-ai-generated', aiGenerated ? 'true' : 'false');
                     var sponsorId = extractSponsorId(botText);
                     if (sponsorId) {
                         botText = botText.replace(/\[SPONSOR:[^\]]+\]/, '');

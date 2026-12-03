@@ -239,5 +239,6 @@ class TestVersion:
         # LOT 1.6.077 bump : 1.6.076 → 1.6.077 (23/11/2026 — chat_log.traffic_source, compteurs admin, export CSV technique ; aucune modification des réponses du chatbot ; cache-buster admin.js v=24)
         # LOT 1.6.078 bump : 1.6.077 → 1.6.078 (26/11/2026 — anti-réintro par début de ligne en flux, relance 429 de la génération SQL + error_detail SqlVertex429, ordinaux et séparateurs des pages EM statistiques / paires, « 1er » Loto ; aucun cache-buster touché)
         # LOT 1.6.079 bump : 1.6.078 → 1.6.079 (01/12/2026 — flux interrompu : relance stricte / événement « interrupted », error_detail Stream* / TagLeak / Sql*, filtres de sortie du bloc SQL et des balises de contexte ; cache-busters hybride-chatbot.js v=4.6, hybride-chatbot-em(-es/-pt/-de/-nl).js v=1.5, hybride-chatbot-em-en.js v=1.4)
+        # LOT 1.6.080 bump : 1.6.079 → 1.6.080 (06/12/2026 — marqueur « moins » → ASC, [CONTENU FILTRÉ] filtré, get_environment STAGING, 429 contact traduit, JSON-LD EM traduits, champ ai_generated + data-ai-generated (art. 50(2)) ; cache-busters contact-form v=5 et 13 JS ; title / H1 inchangés)
         from config.version import APP_VERSION
-        assert tuple(int(p) for p in APP_VERSION.split(".")) >= (1, 6, 79)  # plancher (lot 1.6.079)
+        assert tuple(int(p) for p in APP_VERSION.split(".")) >= (1, 6, 80)  # plancher (lot 1.6.080)

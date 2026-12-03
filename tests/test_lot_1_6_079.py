@@ -141,7 +141,8 @@ async def test_ta_normal_mode_429_after_emission_interrupted_event():
     events, client, _, log = await _run(_ctx(), [_gen(_TEXTS, _err_429())])
     assert client.aio.models.generate_content_stream.call_count == 1  # aucune relance en mode normal
     assert [e["chunk"] for e in events[:-1]] == ["Het nummer ", "35 is", " "]
-    assert events[-1] == {"chunk": "", "source": "gemini", "mode": "chat", "is_done": True, "interrupted": True}
+    assert events[-1] == {"chunk": "", "source": "gemini", "mode": "chat", "is_done": True, "interrupted": True,
+                          "ai_generated": True}  # 1.6.080 (D17)
     assert all("interrupted" not in e for e in events[:-1])
     kw = log.call_args.kwargs
     assert kw["is_error"] is True and kw["error_detail"] == "StreamVertex429"
@@ -322,7 +323,8 @@ async def test_ta_custom_stream_fn_unchanged():
     with patch("services.chat_pipeline_gemini.log_from_meta") as log:
         events = [json.loads(e[6:]) async for e in cpg.stream_and_respond(
             _ctx(), "FB", "[T]", "loto", "fr", "m", "p", "chat", stream_fn=_fake)]
-    assert events[-1] == {"chunk": "", "source": "gemini", "mode": "chat", "is_done": True}
+    assert events[-1] == {"chunk": "", "source": "gemini", "mode": "chat", "is_done": True,
+                          "ai_generated": True}  # 1.6.080 (D17)
     assert log.call_args.kwargs["is_error"] is False
 
 
@@ -694,16 +696,23 @@ def test_tf_front_guard(rel):
     assert "LI.chatbot_interrupted" not in src  # aucune nouvelle chaîne visible
 
 
+def _tf_ver(text, path):
+    vals = re.findall(re.escape(path) + r"\?v=([\d.]+)", text)
+    assert len(vals) == 1, (path, vals)
+    return tuple(int(p) for p in vals[0].split("."))
+
+
 def test_tf_cache_busters():
+    # 1.6.080 : valeurs passées en plancher (le lot 1.6.080, D17, monte ces 7 cache-busters).
     tpl = (ROOT / "config/templates.py").read_text(encoding="utf-8")
-    assert '"/ui/en/euromillions/static/hybride-chatbot-em-en.js?v=1.4"' in tpl
+    assert _tf_ver(tpl, "/ui/en/euromillions/static/hybride-chatbot-em-en.js") >= (1, 4)
     for lang in ("es", "pt", "de", "nl"):
-        assert f'"/ui/static/hybride-chatbot-em-{lang}.js?v=1.5"' in tpl
-    assert '"/ui/static/hybride-chatbot-em.js?v=1.5"' in tpl
+        assert _tf_ver(tpl, f"/ui/static/hybride-chatbot-em-{lang}.js") >= (1, 5)
+    assert _tf_ver(tpl, "/ui/static/hybride-chatbot-em.js") >= (1, 5)
     for p in ("a-propos", "accueil", "faq", "hybride", "loto-ia", "loto", "news", "numeros-les-plus-sortis",
               "paires", "simulateur", "statistiques"):
         html = (ROOT / f"ui/{p}.html").read_text(encoding="utf-8")
-        assert html.count("/ui/static/hybride-chatbot.js?v=4.6") == 1, p
+        assert _tf_ver(html, "/ui/static/hybride-chatbot.js") >= (4, 6), p
 
 
 def test_tf_version():

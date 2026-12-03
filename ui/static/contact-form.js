@@ -224,7 +224,7 @@
                     submitBtn.textContent = LI.contact_submit || 'Envoyer';
                     setTimeout(closeModal, 2500);
                 } else if (res.status === 429) {
-                    feedback.textContent = 'Trop de messages envoyés. Réessayez dans 1 minute.';
+                    feedback.textContent = LI.contact_rate_limit || 'Trop de messages envoyés. Réessayez dans 1 minute.';
                     feedback.className = 'contact-feedback contact-feedback-err';
                     submitBtn.disabled = false;
                     submitBtn.textContent = LI.contact_submit || 'Envoyer';

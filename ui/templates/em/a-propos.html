@@ -35,8 +35,8 @@
         "@type": "Person",
         "name": "Jean-Philippe Godard",
         "alternateName": "JyppY",
-        "jobTitle": "Fondateur & Lead Developer",
-        "knowsAbout": ["Data Science", "Intelligence Artificielle", "Statistiques", "Probabilités"],
+        "jobTitle": {{ _('Fondateur & Lead Developer')|tojson }},
+        "knowsAbout": ["Data Science", {{ _('Intelligence Artificielle')|tojson }}, {{ _('Statistiques')|tojson }}, {{ _('Probabilités')|tojson }}],
         "sameAs": ["https://www.linkedin.com/in/jpgodard/"]
       },
       "disambiguatingDescription": {{ _('Plateforme française d\'analyse statistique du Loto et de l\'EuroMillions par intelligence artificielle. Sans aucun lien avec les produits de literie ou les accessoires.')|tojson }},
@@ -78,9 +78,9 @@
       "@type": "Person",
       "name": "Jean-Philippe Godard",
       "alternateName": "JyppY",
-      "jobTitle": "Fondateur & Lead Developer",
+      "jobTitle": {{ _('Fondateur & Lead Developer')|tojson }},
       "worksFor": {"@type": "Organization", "name": "LotoIA", "url": {{ base_url|tojson }}},
-      "knowsAbout": ["Data Science", "Intelligence Artificielle", "Statistiques", "Probabilités"],
+      "knowsAbout": ["Data Science", {{ _('Intelligence Artificielle')|tojson }}, {{ _('Statistiques')|tojson }}, {{ _('Probabilités')|tojson }}],
       "sameAs": ["https://www.linkedin.com/in/jpgodard/"],
       "url": "{{ base_url }}/a-propos"
     }

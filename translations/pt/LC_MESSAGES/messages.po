@@ -5999,3 +5999,32 @@ msgstr "Uma ideia, um comentário, um problema?"
 #. News merci / audience (Release 1.6.071, 14/11/2026)
 msgid "chacun de vos retours compte."
 msgstr "cada um dos vossos comentários conta."
+
+#. Lot 1.6.080 (bloc 5) — JSON-LD EM, traduit le 03/12/2026
+#: ui/templates/em/methodologie.html:56
+msgid "Données statistiques EuroMillions — Méthodologie HYBRIDE"
+msgstr "Dados estatísticos do EuroMillions — Metodologia HYBRIDE"
+
+#. Lot 1.6.080 (bloc 5) — JSON-LD EM, traduit le 03/12/2026
+#: ui/templates/em/methodologie.html:57
+msgid ""
+"Jeu de données statistiques des tirages EuroMillions analysés selon la "
+"méthodologie « 5 ans + 2 » par le moteur HYBRIDE."
+msgstr ""
+"Conjunto de dados estatísticos dos sorteios do EuroMillions analisados "
+"segundo a metodologia «5 anos + 2» pelo motor HYBRIDE."
+
+#. Lot 1.6.080 (bloc 5) — JSON-LD EM, traduit le 03/12/2026
+#: ui/templates/em/a-propos.html:38 ui/templates/em/a-propos.html:81
+msgid "Fondateur & Lead Developer"
+msgstr "Fundador & Lead Developer"
+
+#. Lot 1.6.080 (bloc 5) — JSON-LD EM, traduit le 03/12/2026
+#: ui/templates/em/a-propos.html:39 ui/templates/em/a-propos.html:83
+msgid "Intelligence Artificielle"
+msgstr "Inteligência Artificial"
+
+#. Lot 1.6.080 (bloc 5) — JSON-LD EM, traduit le 03/12/2026
+#: ui/templates/em/a-propos.html:39 ui/templates/em/a-propos.html:83
+msgid "Probabilités"
+msgstr "Probabilidades"

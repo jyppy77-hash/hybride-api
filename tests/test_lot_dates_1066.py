@@ -462,8 +462,9 @@ def test_h1_next_draw_date_after_midnight_paris(tmp_path, rel, expected):
 
 def test_cache_busters_bumped():
     assert "/static/admin.js?v=24" in _read("ui/templates/admin/_base.html")  # 1.6.077 : v23 → v24
-    assert "/ui/static/simulateur.js?v=8" in _read("ui/simulateur.html")
-    assert "/ui/static/app.js?v=14" in _read("ui/loto.html")
+    # 1.6.080 : planchers (le lot 1.6.080, D17, monte simulateur.js 8 → 9 et app.js 14 → 15)
+    assert int(re.search(r"/ui/static/simulateur\.js\?v=(\d+)", _read("ui/simulateur.html")).group(1)) >= 8
+    assert int(re.search(r"/ui/static/app\.js\?v=(\d+)", _read("ui/loto.html")).group(1)) >= 14
 
 
 @pytest.mark.parametrize("js,version", [("simulateur-em.js", "9"), ("app-em.js", "11")])
@@ -471,7 +472,8 @@ def test_em_cache_busters_aligned(js, version):
     """Défaut (config/templates.py) et surcharge FR (routes/em_pages.py) identiques."""
     pattern = re.escape("/ui/static/" + js) + r"\?v=(\d+)"
     found = set(re.findall(pattern, _read("config/templates.py"))) | set(re.findall(pattern, _read("routes/em_pages.py")))
-    assert found == {version}, found
+    assert len(found) == 1, found  # alignement défaut / surcharge FR
+    assert int(found.pop()) >= int(version)  # 1.6.080 : plancher (montés à 10 et 12 par D17)
 
 
 # ═══════════════════════════════════════════════════════════════════════

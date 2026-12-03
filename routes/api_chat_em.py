@@ -87,6 +87,8 @@ async def api_pitch_grilles_em(request: Request, payload: EMPitchGrillesRequest)
         request.app.state.httpx_client,
         lang=payload.lang,
     )
+    # 1.6.080 (D17, art. 50(2)) — pitchs rédigés par Gemini (cache compris) ⇔ success ; erreur → repli front.
+    result["ai_generated"] = bool(result.get("success"))
     status = result.pop("status_code", 200)
     if status != 200:
         return JSONResponse(status_code=status, content=result)

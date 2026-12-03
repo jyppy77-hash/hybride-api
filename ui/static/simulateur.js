@@ -884,6 +884,7 @@ async function fetchAndDisplaySimulateurPitch(nums, chance, scoreConformite, sev
                 if (data.success && data.data && data.data.pitchs && data.data.pitchs[0]) {
                     pitchDiv.className = 'grille-pitch';
                     pitchDiv.innerHTML = '<span class="pitch-icon">\u{1F916}</span> ' + data.data.pitchs[0];
+                    pitchDiv.setAttribute('data-ai-generated', data.ai_generated === true ? 'true' : 'false');  // 1.6.080 (D17)
                     return;
                 }
             }
@@ -898,6 +899,7 @@ async function fetchAndDisplaySimulateurPitch(nums, chance, scoreConformite, sev
         const isFinal = retryCount >= 3;
         pitchDiv.className = 'pitch-fallback' + (isFinal ? ' pitch-fallback-final' : '');
         pitchDiv.innerHTML = '';
+        pitchDiv.setAttribute('data-ai-generated', 'false');  // 1.6.080 (D17) - repli statique
 
         const icon = document.createElement('div');
         icon.className = 'pitch-fallback-icon';

@@ -830,7 +830,7 @@ function openMetaResultPopup(data) {
                 <div class="meta-result-analysis-title">
                     ${sourceLabel}
                 </div>
-                <p class="meta-result-analysis-text">${analysisText}</p>
+                <p class="meta-result-analysis-text" data-ai-generated="${analysisSource === 'gemini_enriched' ? 'true' : 'false'}">${analysisText}</p>
             </div>
 
             <div class="meta-result-partner" style="margin: 16px 0 8px; padding: 10px 14px; border-left: 3px solid rgba(26,115,232,0.5); background: rgba(26,115,232,0.06); border-radius: 6px; max-height: 60px; display: flex; align-items: center; gap: 10px;">

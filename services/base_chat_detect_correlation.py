@@ -44,6 +44,43 @@ def _extract_top_n(message: str, default: int = 5, max_n: int = 20) -> int:
     return default
 
 
+# Lot 1.6.080 bloc 1 (D2) — marqueur « moins » : il l'emporte sur les motifs DESC génériques
+# (« quel est le numéro … », « ranking », raccourci étoiles EM). Partagé Loto + EM, 6 langues.
+_LEAST_MARKER_RE = re.compile(
+    # FR : moins sorti / fréquent / courant / tiré / présent / souvent, le plus rare, sort le moins
+    r'\bmoins\s+(?:souvent\s+)?(?:fr[eé]quent|sorti|courant|tir[eé]|pr[eé]sent)'
+    r'|\ble\s+moins\s+souvent\b'
+    r'|\b(?:la|le|les)\s+plus\s+(?:rares?\b|rarement\b)'
+    r'|\b(?:sort|sortent|sorti|sortie|sortis|sorties|tir[eé]e?s?)\s+le\s+moins\b'
+    # EN : least drawn / common / frequent / often, fewest, rarest, drawn the least
+    r'|\bleast\s+(?:often\b|drawn\b|common\b|frequent|picked\b|popular\b)'
+    r'|\bfewest\b|\brarest\b'
+    r'|\b(?:drawn|picked|appeared|appears|appear)\s+(?:the\s+)?least\b'
+    # ES / PT : menos sorteado / frecuente / frequente / común / comum / salido / saído / veces / vezes
+    r'|\bmenos\s+(?:sorteados?|sorteadas?|frecuentes?|frequentes?|comunes|com[uú]n|comuns?|'
+    r'salid[oa]s?|sa[ií]d[oa]s?|veces|vezes)\b'
+    r'|\b(?:sale|salen|sali[oó]|salido|sai|saem|saiu|sa[ií]do)\s+menos\b'
+    r'|\b(?:m[aá]s|mais)\s+raros?\b'
+    # DE : am seltensten / am wenigsten, seltenste(n), wenigsten gezogen
+    r'|\bam\s+(?:seltensten|wenigsten)\b|\bseltenste[nrs]?\b|\bwenigsten?\s+gezogen'
+    # NL : minst (getrokken / vaak / voorkomend), het minst, zeldzaamste
+    r'|\bminst\b|\bzeldzaamste\b',
+    re.IGNORECASE,
+)
+
+# Lot 1.6.080 bloc 1 (D2, A2-Q2) — classement « du plus au moins sorti » : les deux bornes, le plus
+# fréquent d'abord → reste en DESC (décision Jyppy).
+_RANGE_MOST_TO_LEAST_RE = re.compile(
+    r'\bplus\s+(?:\w+\s+)?aux?\s+moins\b'
+    r'|\bmost\s+(?:\w+\s+)?to\s+(?:the\s+)?least\b'
+    r'|\bm[aá]s\s+(?:\w+\s+)?(?:a|al)\s+(?:los?\s+|las?\s+)?menos\b'
+    r'|\bmais\s+(?:\w+\s+)?(?:ao|aos|para\s+os?|at[eé]\s+(?:aos?|os?))\s+menos\b'
+    r'|\b(?:h[aä]ufigsten|meisten)\b.{0,30}?\b(?:bis|zu)\b.{0,15}?\b(?:seltensten|wenigsten)\b'
+    r'|\b(?:meest|vaakst)\b.{0,30}?\b(?:naar|tot)\b.{0,15}?\bminst\b',
+    re.IGNORECASE,
+)
+
+
 # ═══════════════════════════════════════════════════════
 # Phase 3 — Base requête complexe (shared Loto + EM)
 # F06 V83: factorised from chat_detectors + chat_detectors_em_intent
@@ -105,6 +142,13 @@ def _detect_requete_complexe_base(
     limit = _extract_top_n(lower)
     is_secondary = secondary_query_fn(lower)
     num_type = secondary_type if is_secondary else primary_type
+
+    # Lot 1.6.080 bloc 1 (D2) — « du plus au moins sorti » → DESC ; sinon un marqueur « moins »
+    # l'emporte sur tout motif DESC (générique ou étoiles) → ASC.
+    if _RANGE_MOST_TO_LEAST_RE.search(lower):
+        return {"type": "classement", "tri": "frequence_desc", "limit": limit, "num_type": num_type}
+    if _LEAST_MARKER_RE.search(lower):
+        return {"type": "classement", "tri": "frequence_asc", "limit": limit, "num_type": num_type}
 
     # Star-specific frequency shortcut (EM only)
     if star_freq_re and is_secondary and any(p.search(lower) for p in star_freq_re):

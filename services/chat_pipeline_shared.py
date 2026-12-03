@@ -881,6 +881,7 @@ async def handle_stream_common(
         yield sse_event({
             "chunk": early["response"], "source": early["source"],
             "mode": early["mode"], "is_done": True,
+            "ai_generated": False,  # 1.6.080 (D17) — réponses courtes des phases (pools statiques), sans Gemini
         })
         return
     ctx["_http_client"] = http_client

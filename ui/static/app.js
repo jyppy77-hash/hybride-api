@@ -1661,6 +1661,7 @@ async function fetchAndDisplayPitchs(grids) {
                         const el = document.querySelector(`.grille-pitch[data-pitch-index="${index}"]`);
                         if (el && pitch) {
                             el.innerHTML = `<span class="pitch-icon">\u{1F916}</span> ${pitch}`;
+                            el.setAttribute('data-ai-generated', data.ai_generated === true ? 'true' : 'false');  // 1.6.080 (D17)
                             el.classList.remove('grille-pitch-loading');
                         }
                     });
@@ -1690,6 +1691,7 @@ async function fetchAndDisplayPitchs(grids) {
         const container = document.getElementById('results-section') || document.body;
         const block = document.createElement('div');
         block.id = 'pitch-fallback-global';
+        block.setAttribute('data-ai-generated', 'false');  // 1.6.080 (D17) - repli statique
         block.className = 'pitch-fallback' + (isFinal ? ' pitch-fallback-final' : '');
 
         const icon = document.createElement('div');

@@ -1124,9 +1124,13 @@ class TestAppVersion:
         « interrupted »), error_detail Stream* / TagLeak / Sql*, filtres de sortie du bloc SQL et des balises de
         contexte ; cache-busters des 7 fichiers chatbot ; LAST_NEWS_DATE et _EDITORIAL_LASTMOD inchangés ;
         bump requis : ETag HTML.
+        LOT 1.6.080 (06/12, Release 1.6.080) — marqueur « moins » → ASC, [CONTENU FILTRÉ] filtré, get_environment
+        STAGING, 429 du formulaire de contact traduit, JSON-LD EM traduits (Dataset méthodologie, a-propos, moteur,
+        news), champ ai_generated + attribut data-ai-generated ; cache-busters contact-form et 13 JS ; title / H1
+        inchangés ; LAST_NEWS_DATE et _EDITORIAL_LASTMOD inchangés ; bump requis : ETag HTML.
         """
         from config.version import APP_VERSION
-        assert tuple(int(p) for p in APP_VERSION.split(".")) >= (1, 6, 79)  # plancher (lot 1.6.079)
+        assert tuple(int(p) for p in APP_VERSION.split(".")) >= (1, 6, 80)  # plancher (lot 1.6.080)
 
     def test_last_deploy_date_is_recent(self):
         """LAST_DEPLOY_DATE is within the last 7 days."""

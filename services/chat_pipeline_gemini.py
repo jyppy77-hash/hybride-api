@@ -37,7 +37,7 @@ from services.chat_utils import (
     _clean_response, _strip_non_latin, _get_sponsor_if_due,
     _strip_sponsor_from_text, StreamBuffer,
 )
-from services.base_chat_utils import _format_last_draw_context, _has_tag_leak
+from services.base_chat_utils import _CODE_FALLBACK, _format_last_draw_context, _has_tag_leak
 from services.chat_logger import log_chat_exchange
 from services.chat_stat_check import check_number_stats  # Lot 1.6.065 — contrôle 4
 
@@ -1642,6 +1642,9 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
     mode = ctx["mode"]
     _stream_chunks = []
     _raw_parts = []  # 1.6.079 (D10) — texte brut de Gemini, avant filtrage (mesure TagLeak)
+    # 1.6.080 (D17, art. 50(2)) — vrai dès qu'un texte rédigé par Gemini a été envoyé au client (hors préfixe
+    # d'insulte et ligne sponsor, statiques). Porté par le champ ai_generated de l'événement final (is_done).
+    _ai_emitted = False
     _stream = stream_fn or stream_gemini_chat
 
     # V143 — retry 429 + error_detail différencié : kwargs passés UNIQUEMENT au
@@ -1703,10 +1706,12 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
                 _head_flushed = True
                 _clean_head = _strip_temporal_anchor_leak(_head_buf)
                 if _clean_head:
+                    _ai_emitted = True
                     yield sse_event({
                         "chunk": _clean_head, "source": "gemini", "mode": mode, "is_done": False,
                     })
                 continue
+            _ai_emitted = True
             yield sse_event({
                 "chunk": safe, "source": "gemini", "mode": mode, "is_done": False,
             })
@@ -1721,6 +1726,7 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
                 if not _head_flushed:
                     _head_buf += _remaining  # V142.F-bis — encore en tête → ajoute au tampon
                 else:
+                    _ai_emitted = True
                     yield sse_event({
                         "chunk": _remaining, "source": "gemini", "mode": mode, "is_done": False,
                     })
@@ -1730,6 +1736,7 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
             _head_flushed = True
             _clean_head = _strip_temporal_anchor_leak(_head_buf)
             if _clean_head:
+                _ai_emitted = True
                 yield sse_event({
                     "chunk": _clean_head, "source": "gemini", "mode": mode, "is_done": False,
                 })
@@ -1750,6 +1757,7 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
             yield sse_event({
                 "chunk": _i18n_fb,
                 "source": "fallback", "mode": mode, "is_done": True,
+                "ai_generated": False,  # 1.6.080 (D17) — repli « aucun morceau » (statique)
             })
             return
 
@@ -1759,6 +1767,7 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
             logger.warning(f"{log_prefix} [STREAM] truncated ({_truncated}) — interrupted event sent")
             yield sse_event({
                 "chunk": "", "source": "gemini", "mode": mode, "is_done": True, "interrupted": True,
+                "ai_generated": _ai_emitted,  # 1.6.080 (D17) — texte partiel de Gemini déjà affiché
             })
             _trunc_text = _strip_temporal_anchor_leak("".join(_stream_chunks))
             if _has_tag_leak("".join(_raw_parts)):
@@ -1780,6 +1789,7 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
                               is_error=True, error_detail=_truncated)
                 yield sse_event({
                     "chunk": _i18n_fb, "source": "fallback", "mode": mode, "is_done": True,
+                    "ai_generated": False,  # 1.6.080 (D17) — repli de saturation strict (statique)
                 })
                 return
             _stream_chunks, _raw_parts, _retry_usage = _retry
@@ -1868,6 +1878,7 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
                 )
                 yield sse_event({
                     "chunk": _strict_msg, "source": "fallback", "mode": mode, "is_done": True,
+                    "ai_generated": False,  # 1.6.080 (D17) — repli strict / grille du moteur (statique)
                 })
                 return
             # Pas d'hallucination — yield insult_prefix différé puis réponse nettoyée.
@@ -1878,6 +1889,7 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
                     "chunk": ctx["insult_prefix"] + "\n\n",
                     "source": "gemini", "mode": mode, "is_done": False,
                 })
+            _ai_emitted = True
             yield sse_event({
                 "chunk": _full_response, "source": "gemini", "mode": mode, "is_done": False,
             })
@@ -1893,6 +1905,8 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
 
         yield sse_event({
             "chunk": "", "source": "gemini", "mode": mode, "is_done": True,
+            # 1.6.080 (D17) — faux si la réponse livrée n'est que le repli F05 (bloc de code retiré, statique)
+            "ai_generated": _ai_emitted and _full_response.strip() not in _CODE_FALLBACK.values(),
         })
         _echoed = _is_known_fallback(_full_response, (fallback,))  # Lot Gemini 1 G10
         if _tag_leak:
@@ -1941,6 +1955,7 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
         yield sse_event({
             "chunk": _pick_fallback(ctx, fallback),
             "source": "fallback_circuit", "mode": mode, "is_done": True,
+            "ai_generated": _ai_emitted,  # 1.6.080 (D17) — vrai seulement si du texte Gemini a précédé le repli
         })
     except (asyncio.TimeoutError, httpx.TimeoutException):
         # V131.A : stream_gemini_chat lève asyncio.TimeoutError (ex-httpx.TimeoutException).
@@ -1950,6 +1965,7 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
         yield sse_event({
             "chunk": _pick_fallback(ctx, fallback),
             "source": "fallback", "mode": mode, "is_done": True,
+            "ai_generated": _ai_emitted,  # 1.6.080 (D17)
         })
     except Exception as e:
         logger.error(f"{log_prefix} Erreur streaming: {e}")
@@ -1957,6 +1973,7 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
         yield sse_event({
             "chunk": _pick_fallback(ctx, fallback),
             "source": "fallback", "mode": mode, "is_done": True,
+            "ai_generated": _ai_emitted,  # 1.6.080 (D17)
         })
 
 

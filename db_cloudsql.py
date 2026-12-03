@@ -90,7 +90,15 @@ def is_production() -> bool:
 
 
 def get_environment() -> str:
-    return "PROD" if is_production() else "LOCAL"
+    """Libellé d'environnement des journaux et du bilan de santé (Lot 1.6.080, D11).
+
+    Cloud Run injecte K_SERVICE sur tout service, staging compris : sa VALEUR distingue
+    hybride-api-staging (→ "STAGING") de hybride-api-eu (→ "PROD"). Hors Cloud Run : "LOCAL".
+    is_production() reste inchangé (il commande le socket Unix Cloud SQL).
+    """
+    if not is_production():
+        return "LOCAL"
+    return "STAGING" if "staging" in os.getenv("K_SERVICE", "").lower() else "PROD"
 
 
 # Log de démarrage (une seule fois à l'import du module)

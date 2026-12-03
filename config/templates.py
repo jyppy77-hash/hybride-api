@@ -374,12 +374,12 @@ def render_template(
 
             # JS paths — chatbot per language (S01: full E4 coverage)
             "chatbot_js": {
-                "en": "/ui/en/euromillions/static/hybride-chatbot-em-en.js?v=1.4",
-                "es": "/ui/static/hybride-chatbot-em-es.js?v=1.5",
-                "pt": "/ui/static/hybride-chatbot-em-pt.js?v=1.5",
-                "de": "/ui/static/hybride-chatbot-em-de.js?v=1.5",
-                "nl": "/ui/static/hybride-chatbot-em-nl.js?v=1.5",
-            }.get(lang, "/ui/static/hybride-chatbot-em.js?v=1.5"),
+                "en": "/ui/en/euromillions/static/hybride-chatbot-em-en.js?v=1.5",
+                "es": "/ui/static/hybride-chatbot-em-es.js?v=1.6",
+                "pt": "/ui/static/hybride-chatbot-em-pt.js?v=1.6",
+                "de": "/ui/static/hybride-chatbot-em-de.js?v=1.6",
+                "nl": "/ui/static/hybride-chatbot-em-nl.js?v=1.6",
+            }.get(lang, "/ui/static/hybride-chatbot-em.js?v=1.6"),
             "rating_js": "/ui/static/rating-popup.js?v=10",
 
             # Gambling help
@@ -398,10 +398,10 @@ def render_template(
             "js_labels": get_js_labels(lang),
 
             # Default JS paths (pages may override via **extra)
-            "app_js": "/ui/static/app-em.js?v=11",
-            "simulateur_js": "/ui/static/simulateur-em.js?v=9",
+            "app_js": "/ui/static/app-em.js?v=12",
+            "simulateur_js": "/ui/static/simulateur-em.js?v=10",
             "sponsor_js": "/ui/static/em/sponsor-popup-em.js?v=11",
-            "sponsor75_js": "/ui/static/sponsor-popup75-em.js?v=14",
+            "sponsor75_js": "/ui/static/sponsor-popup75-em.js?v=15",
             "faq_js": "/ui/static/faq-em.js?v=7",
 
             # Page overrides
