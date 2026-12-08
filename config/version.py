@@ -5,6 +5,14 @@ Tous les fichiers du projet DOIVENT importer depuis ce module.
 import os
 from datetime import date
 
+# LOT 1.6.081 — Tranche 1, phase A (Release 1.6.081, 09/12/2026 ; audit P1 du 07/12, décisions Jyppy du 08/12).
+# Journalisation et observabilité (DJ3) + troncature minimale (DJ5). Aucun prompt, aucun .po, aucun JS/CSS.
+# DJ3 : request_id et trace Cloud Logging (logging.googleapis.com/trace) fixés dans AccessLogMiddleware
+#   (couche la plus externe) ; RequestIdFilter sur le gestionnaire JSON (journaux services.* compris) ;
+#   logging.captureWarnings(True) ; uvicorn --no-access-log (Dockerfile).
+# DJ5 : 6 journaux du message entier → message[:80] (chat_pipeline_shared.py) ;
+#   chat_stat_check._LINE_LOG_MAX 1000 → 80.
+
 # LOT 1.6.080 — Phase A (Release 1.6.080, 06/12/2026 ; audit P1 du 02/12, décisions Jyppy du 03/12, option A).
 # Aucun prompt, aucun .pot régénéré. 6 blocs :
 # 1 (D2) : marqueur « moins » (6 langues) prioritaire sur les motifs DESC génériques → frequence_asc ;
@@ -536,9 +544,9 @@ from datetime import date
 # V141 A.4 UX Fixes (Release 1.6.029, 13/05/2026) — rappel :
 #   Fix 1 rating popup 3 tiers (low 1-2 obligatoire / mid / high optionnels) sur 7 widgets +
 #   Fix 2 Phase OUT_OF_SCOPE_LOTTERY 25 patterns + cross-sell EM↔Loto + defense-in-depth Phase A.
-APP_VERSION = "1.6.080"
+APP_VERSION = "1.6.081"
 APP_NAME = "LotoIA"
-VERSION_DATE = "2026-12-06"
+VERSION_DATE = "2026-12-09"
 
 # Sitemap lastmod — auto-generated at import time (= deploy time on Cloud Run).
 # Override via DEPLOY_DATE env var in CI/CD if needed.

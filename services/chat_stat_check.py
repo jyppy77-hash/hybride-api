@@ -31,7 +31,7 @@ from services.base_chat_detect_temporal import _mask_dates
 
 logger = logging.getLogger(__name__)
 
-_LINE_LOG_MAX = 1000
+_LINE_LOG_MAX = 80  # 1.6.081 (DJ5) — était 1000 : extrait de réponse du chatbot borné à 80 caractères
 
 # Scores que le moteur HYBRIDE peut produire (config/engine.py `_STAR_SCORES`) : tout autre
 # score accolé à une grille sans bloc est une invention (82, 88, 98… cas 9402 / 9403).

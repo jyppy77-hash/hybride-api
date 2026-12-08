@@ -63,6 +63,9 @@ _log_handler.setFormatter(
 )
 logging.root.handlers = [_log_handler]
 logging.root.setLevel(logging.INFO)
+# 1.6.081 (DJ3) — avertissements Python (RuntimeWarning…) routés vers le logger « py.warnings » :
+# ils sortent en JSON par le gestionnaire ci-dessus, en WARNING, au lieu de lignes texte sur stderr.
+logging.captureWarnings(True)
 
 logger = logging.getLogger(__name__)
 
@@ -73,17 +76,52 @@ _STARTED_AT = time.monotonic()
 # ── Correlation ID via contextvars (thread-safe / async-safe) ──
 
 _request_id_ctx: contextvars.ContextVar[str] = contextvars.ContextVar("request_id", default="")
+# 1.6.081 (DJ3) — trace Cloud Logging de la requête (« projects/<id>/traces/<trace> »), vide si aucun en-tête.
+_trace_ctx: contextvars.ContextVar[str] = contextvars.ContextVar("trace", default="")
+_TRACE_FIELD = "logging.googleapis.com/trace"
+# Identifiant de projet : source existante (Vertex AI), GOOGLE_CLOUD_PROJECT / GCP_PROJECT puis constante.
+from services.gemini_shared import _VERTEX_PROJECT as _TRACE_PROJECT  # noqa: E402
+_CLOUD_TRACE_RE = re.compile(r'^([0-9a-fA-F]{32})(?:[/;]|$)')
+_TRACEPARENT_RE = re.compile(r'^[0-9a-f]{2}-([0-9a-f]{32})-[0-9a-f]{16}-[0-9a-f]{2}$')
+_VALID_REQUEST_ID = re.compile(r'^[a-zA-Z0-9\-_]{1,64}$')
+
+
+def _resolve_request_id(raw_id: str) -> str:
+    """X-Request-ID entrant s'il est valide, sinon identifiant généré (16 caractères hexadécimaux)."""
+    return raw_id if _VALID_REQUEST_ID.match(raw_id) else uuid.uuid4().hex[:16]
+
+
+def _trace_from_headers(cloud_trace: str, traceparent: str) -> str:
+    """Champ trace Cloud Logging depuis X-Cloud-Trace-Context (prioritaire) ou traceparent ; "" sinon."""
+    m = _CLOUD_TRACE_RE.match(cloud_trace or "")
+    trace_id = m.group(1) if m else ""
+    if not trace_id:
+        m = _TRACEPARENT_RE.match((traceparent or "").strip())
+        trace_id = m.group(1) if m else ""
+    if not trace_id or not _TRACE_PROJECT or trace_id.strip("0") == "":
+        return ""
+    return f"projects/{_TRACE_PROJECT}/traces/{trace_id}"
 
 
 class RequestIdFilter(logging.Filter):
-    """Injecte request_id depuis le ContextVar dans chaque LogRecord."""
+    """Injecte request_id (et la trace si connue) depuis les ContextVar dans chaque LogRecord.
+
+    1.6.081 (DJ3) : attaché au GESTIONNAIRE JSON (et non plus au logger racine, dont les filtres
+    ne voient pas les journaux propagés des loggers enfants « services.* »). Un request_id déjà
+    fourni (extra=) est conservé ; hors requête, valeur vide "" et aucun champ trace.
+    """
 
     def filter(self, record):
-        record.request_id = _request_id_ctx.get("")
+        if not hasattr(record, "request_id"):
+            record.request_id = _request_id_ctx.get("")
+        if not hasattr(record, _TRACE_FIELD):
+            trace = _trace_ctx.get("")
+            if trace:
+                setattr(record, _TRACE_FIELD, trace)
         return True
 
 
-logging.root.addFilter(RequestIdFilter())
+_log_handler.addFilter(RequestIdFilter())
 
 # ── SEO routes set (computed once at import from EM_URLS) ──
 from config.templates import EM_URLS as _EM_URLS
@@ -285,21 +323,28 @@ app.add_middleware(
 # Correlation ID middleware
 # =========================
 
-_VALID_REQUEST_ID = re.compile(r'^[a-zA-Z0-9\-_]{1,64}$')
-
-
 @app.middleware("http")
 async def correlation_id_middleware(request: Request, call_next):
-    """Genere un UUID par requete, l'injecte dans les logs et le header de reponse."""
-    raw_id = request.headers.get("x-request-id", "")
-    request_id = raw_id if _VALID_REQUEST_ID.match(raw_id) else uuid.uuid4().hex[:16]
+    """Genere un UUID par requete, l'injecte dans les logs et le header de reponse.
+
+    1.6.081 (DJ3) : l'identifiant est désormais fixé en amont par AccessLogMiddleware (couche la plus
+    externe) dans request.state ; il est réutilisé ici tel quel. Repli inchangé si absent.
+    """
+    request_id = getattr(request.state, "request_id", None) or _resolve_request_id(
+        request.headers.get("x-request-id", ""))
     request.state.request_id = request_id
+    trace = getattr(request.state, "trace", None)
+    if trace is None:
+        trace = _trace_from_headers(request.headers.get("x-cloud-trace-context", ""),
+                                    request.headers.get("traceparent", ""))
 
     # Injecter via contextvars (async-safe, pas de race condition)
     token = _request_id_ctx.set(request_id)
+    trace_token = _trace_ctx.set(trace)
     try:
         response = await call_next(request)
     finally:
+        _trace_ctx.reset(trace_token)
         _request_id_ctx.reset(token)
 
     response.headers["X-Request-ID"] = request_id
@@ -854,6 +899,28 @@ class AccessLogMiddleware:
             await self.app(scope, receive, send)
             return
 
+        # 1.6.081 (DJ3) — request_id et trace fixés ICI, dans la couche la plus externe : le contexte couvre
+        # toute la requête (middlewares externes compris) et reste actif quand l'access_log est écrit
+        # (avant : lu après la remise à zéro par correlation_id_middleware → ""). request.state les
+        # transmet à correlation_id_middleware, qui les réutilise (même X-Request-ID en réponse).
+        headers = {}
+        for k, v in scope.get("headers") or []:
+            if k in (b"x-request-id", b"x-cloud-trace-context", b"traceparent"):
+                headers.setdefault(k, v.decode("latin-1"))
+        request_id = _resolve_request_id(headers.get(b"x-request-id", ""))
+        trace = _trace_from_headers(headers.get(b"x-cloud-trace-context", ""), headers.get(b"traceparent", ""))
+        state = scope.setdefault("state", {})
+        state["request_id"] = request_id
+        state["trace"] = trace
+        rid_token = _request_id_ctx.set(request_id)
+        trace_token = _trace_ctx.set(trace)
+        try:
+            await self._handle(scope, receive, send, request_id)
+        finally:
+            _trace_ctx.reset(trace_token)
+            _request_id_ctx.reset(rid_token)
+
+    async def _handle(self, scope, receive, send, request_id: str):
         path = scope.get("path", "")
         if path in _ACCESS_LOG_SKIP or path.startswith(_ACCESS_LOG_SKIP_PREFIXES):
             await self.app(scope, receive, send)
@@ -876,7 +943,6 @@ class AccessLogMiddleware:
             from utils import get_client_ip_from_scope, log_client_ip_diag
             client_ip = get_client_ip_from_scope(scope)
             log_client_ip_diag(scope)
-            request_id = _request_id_ctx.get("")
 
             if status_code >= 500:
                 logger.error(

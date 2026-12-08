@@ -1444,8 +1444,8 @@ async def _prepare_chat_context_base(
             message = _reroute
             _sql_reroute_applied = True
             logger.info(
-                f"{_lp} V125 SQL-continuation reroute: \"{_old_message}\" → "
-                f"\"{message}\" (lang={lang})"
+                f"{_lp} V125 SQL-continuation reroute: \"{_old_message[:80]}\" → "
+                f"\"{message[:80]}\" (lang={lang})"
             )
         else:
             _enriched_message = cfg["enrich_with_context"](message, history)
@@ -1453,7 +1453,7 @@ async def _prepare_chat_context_base(
                 _continuation_mode = True
                 _phase = "0"
                 logger.info(
-                    f"{_lp} Reponse courte detectee: \"{message}\" → enrichissement contextuel"
+                    f"{_lp} Reponse courte detectee: \"{message[:80]}\" → enrichissement contextuel"
                 )
 
     # V126 L13 Volet B' : USER direct avec SQL-keyword (pas une affirmation courte).
@@ -1476,7 +1476,7 @@ async def _prepare_chat_context_base(
         _resp = cfg["get_refusal_response"](lang)
         if _insult_prefix:
             _resp = _insult_prefix + "\n\n" + _resp
-        logger.info(f"{_lp} Phase REFUS — refus simple detecte: \"{message}\" (lang={lang})")
+        logger.info(f"{_lp} Phase REFUS — refus simple detecte: \"{message[:80]}\" (lang={lang})")
         return _early(_resp, "hybride_refusal")
 
     # ── Phase AFFIRMATION : affirmation simple ──
@@ -1487,7 +1487,7 @@ async def _prepare_chat_context_base(
                 _continuation_mode = True
                 _phase = "AFFIRMATION"
                 logger.info(
-                    f"{_lp} Affirmation simple avec contexte: \"{message}\" "
+                    f"{_lp} Affirmation simple avec contexte: \"{message[:80]}\" "
                     f"→ enrichissement contextuel (lang={lang})"
                 )
         if not _continuation_mode:
@@ -1495,7 +1495,7 @@ async def _prepare_chat_context_base(
             _resp = cfg["affirmation_invitation"].get(lang, cfg["affirmation_invitation"]["fr"])
             if _insult_prefix:
                 _resp = _insult_prefix + "\n\n" + _resp
-            logger.info(f"{_lp} AFFIRMATION_SANS_CONTEXTE \"{message}\" (lang={lang})")
+            logger.info(f"{_lp} AFFIRMATION_SANS_CONTEXTE \"{message[:80]}\" (lang={lang})")
             return _early(_resp, "hybride_affirmation")
 
     # V131.F — Truncation agressive en mode continuation (Phase 0 OU
@@ -1521,7 +1521,7 @@ async def _prepare_chat_context_base(
         _resp = cfg["game_keyword_invitation"].get(lang, cfg["game_keyword_invitation"]["fr"])
         if _insult_prefix:
             _resp = _insult_prefix + "\n\n" + _resp
-        logger.info(f"{_lp} GAME_KEYWORD Mot-cle jeu seul: \"{message}\" (lang={lang})")
+        logger.info(f"{_lp} GAME_KEYWORD Mot-cle jeu seul: \"{message[:80]}\" (lang={lang})")
         return _early(_resp, "hybride_game_keyword")
 
     enrichment_context = ""

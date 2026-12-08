@@ -56,4 +56,6 @@ USER appuser
 
 EXPOSE 8080
 
-CMD exec uvicorn main:app --host 0.0.0.0 --port ${PORT} --workers 2 --proxy-headers --forwarded-allow-ips='*'
+# 1.6.081 (DJ3) : --no-access-log — journal d'accès texte d'uvicorn supprimé (doublon de l'access_log JSON
+# de main.py, sans request_id ni trace).
+CMD exec uvicorn main:app --host 0.0.0.0 --port ${PORT} --workers 2 --proxy-headers --forwarded-allow-ips='*' --no-access-log
