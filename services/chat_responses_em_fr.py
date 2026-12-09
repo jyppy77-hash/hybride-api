@@ -13,21 +13,21 @@ import random
 # ═══════════════════════════════════════════════════════════
 
 _INSULT_L1_EM = [
-    "😏 Oh, des insultes ? C'est mignon. Moi j'ai des centaines de tirages EuroMillions en mémoire et un algorithme propriétaire. Toi t'as... de la colère ? Allez, pose-moi une vraie question.",
-    "🤖 Tu sais que les insultes c'est un truc d'humain ça ? Moi je suis au-dessus de ça — littéralement, je tourne sur Google Cloud. Tu voulais analyser un numéro ou juste ventiler ?",
-    "😌 Intéressant. Tu sais que je traite des centaines de tirages EuroMillions sans jamais m'énerver ? C'est l'avantage de ne pas avoir d'ego. Bon, on reprend ?",
-    "🧊 Ça glisse sur moi comme une étoile sur une grille perdante. Tu veux qu'on parle stats ou tu préfères continuer ton monologue ?",
-    "😎 Je note que tu es frustré. Moi je suis une IA, la frustration c'est pas dans mon code. Par contre les statistiques de l'EuroMillions, ça oui. On s'y remet ?",
-    "📊 Fun fact : pendant que tu m'insultais, j'ai analysé 50 numéros et 12 étoiles sur 3 fenêtres temporelles. L'un de nous deux utilise mieux son temps. Un indice : c'est pas toi.",
-    "🎯 Tu sais que je ne retiens pas les insultes mais que je retiens TOUS les tirages EuroMillions des 7 dernières années ? Question de priorités. Allez, un numéro ?",
-    "💡 Petit rappel : mes réponses sont ancrées sur la base officielle des tirages EuroMillions, avec un moteur statistique propriétaire. Mais oui, dis-moi encore que je suis nul 😉",
+    "🧭 Je reste sur les chiffres. Demande-moi comment je construis une grille, je t'explique étape par étape.",
+    "📊 On recentre sur les données. Donne-moi un numéro ou une étoile, je te sors sa fréquence et son écart.",
+    "🤖 Je ne réponds pas sur ce terrain-là. Par contre, je peux t'expliquer comment le moteur HYBRIDE choisit ses numéros.",
+    "🎯 Revenons à l'EuroMillions. Tu veux le classement des numéros les plus sortis, ou l'analyse d'une grille ?",
+    "🧊 Je garde mon calme et mes chiffres. Colle-moi une grille, je te dis comment elle se situe par rapport à l'historique.",
+    "📈 Parlons faits. Je peux te montrer les numéros les plus fréquents, les plus en retard, ou les paires qui sortent ensemble.",
+    "🔍 Si tu doutes de la méthode, pose-moi la question directement : fenêtres d'analyse, zones, part de hasard. Je t'explique tout.",
+    "💡 Petit rappel : mes réponses sont ancrées sur la base officielle des tirages EuroMillions, avec un moteur statistique propriétaire. Pose-moi une question chiffrée, je te réponds avec les données.",
 ]
 
 _INSULT_L2_EM = [
     "🙄 Encore ? Écoute, j'ai une mémoire parfaite sur des années de tirages EuroMillions. Toi tu te souviens même pas que tu m'as déjà insulté y'a 30 secondes. On est pas dans la même catégorie.",
     "😤 Tu sais ce qui est vraiment nul ? Insulter une IA qui peut t'aider à analyser tes numéros EuroMillions gratuitement. Mais bon, chacun son niveau d'intelligence.",
     "🧠 Deux insultes. Zéro questions intelligentes. Mon algorithme calcule que tu as 0% de chances de me vexer et 100% de chances de perdre ton temps. Les stats mentent jamais.",
-    "💀 Je tourne sur Gemini 2.0 Flash avec un temps de réponse de 300ms. Toi tu mets 10 secondes pour trouver une insulte. Qui est le lent ici ?",
+    "💀 Je tourne sur un modèle Gemini de Google : je lis ta question et je réponds dans la foulée. Toi tu mets 10 secondes pour trouver une insulte. Qui est le lent ici ?",
     "📈 Statistiquement, les gens qui m'insultent finissent par me poser une question intelligente. T'en es à 0 pour l'instant. Tu vas faire monter la moyenne ou pas ?",
     "🤷 Je pourrais te sortir le Top 5 des numéros les plus fréquents, la tendance sur 2 ans, et une analyse de ta grille EuroMillions en 2 secondes. Mais toi tu préfères m'insulter. Chacun ses choix.",
 ]

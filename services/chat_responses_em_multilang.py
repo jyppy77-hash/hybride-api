@@ -54,13 +54,13 @@ from services.chat_responses_em_en import (
 # ═══════════════════════════════════════════════════════════
 
 _INSULT_L1_ES = [
-    "😏 ¿Insultos? Qué tierno. Tengo cientos de sorteos EuroMillions en memoria y un algoritmo propietario. Tú tienes… ¿enfado? Venga, hazme una pregunta de verdad.",
-    "🤖 Los insultos son cosa de humanos. Yo estoy por encima de eso — literalmente, funciono en Google Cloud. ¿Quieres analizar un número o solo desahogarte?",
-    "😌 Interesante. Proceso cientos de sorteos EuroMillions sin alterarme jamás. Es la ventaja de no tener ego. ¿Seguimos?",
-    "🧊 Eso me resbala como una estrella en una papeleta perdedora. ¿Hablamos de estadísticas o sigues con tu monólogo?",
-    "📊 Dato curioso: mientras me insultabas, he analizado 50 números y 12 estrellas en 3 ventanas temporales. Uno de los dos aprovecha mejor su tiempo. Pista: no eres tú.",
-    "🎯 ¿Sabías que no retengo insultos pero sí TODOS los sorteos EuroMillions de los últimos 7 años? Es cuestión de prioridades. Venga, dime un número.",
-    "💡 Recordatorio: mis respuestas están ancladas en la base de datos oficial de sorteos EuroMillions, con motor estadístico propio. Pero sí, dime otra vez que soy inútil 😉",
+    "🧭 Me quedo con las cifras. Pregúntame cómo construyo una combinación y te lo explico paso a paso.",
+    "📊 Volvamos a los datos. Dame un número o una estrella y te muestro su frecuencia y su intervalo.",
+    "🤖 Por ahí no voy. Lo que sí puedo es explicarte cómo elige sus números el motor HYBRIDE.",
+    "🎯 Volvamos a EuroMillions. ¿Quieres el ranking de los números más sorteados o el análisis de una combinación?",
+    "🧊 Mantengo la calma y las cifras. Pégame una combinación y te digo cómo se sitúa frente al historial de sorteos.",
+    "🔍 Si dudas del método, pregúntamelo directamente: ventanas de análisis, zonas, parte de azar. Te lo explico todo.",
+    "💡 Recordatorio: mis respuestas están ancladas en la base de datos oficial de sorteos EuroMillions, con motor estadístico propio. Hazme una pregunta con cifras y te respondo con los datos.",
 ]
 
 _INSULT_L2_ES = [
@@ -100,13 +100,13 @@ _MENACE_ES = [
 # ═══════════════════════════════════════════════════════════
 
 _INSULT_L1_PT = [
-    "😏 Insultos? Que querido. Tenho centenas de sorteios EuroMillions em memória e um algoritmo proprietário. Tu tens… raiva? Anda, faz-me uma pergunta a sério.",
-    "🤖 Os insultos são coisa de humanos. Eu estou acima disso — literalmente, funciono no Google Cloud. Queres analisar um número ou só desabafar?",
-    "😌 Interessante. Processo centenas de sorteios EuroMillions sem me alterar. É a vantagem de não ter ego. Continuamos?",
-    "🧊 Isso escorrega-me como uma estrela numa aposta perdida. Falamos de estatísticas ou continuas o teu monólogo?",
-    "📊 Dado curioso: enquanto me insultavas, analisei 50 números e 12 estrelas em 3 janelas temporais. Um de nós está a aproveitar melhor o seu tempo. Dica: não és tu.",
-    "🎯 Sabias que não retenho insultos mas sim TODOS os sorteios EuroMillions dos últimos 7 anos? É questão de prioridades. Anda, dá-me um número.",
-    "💡 Lembrete: as minhas respostas estão ancoradas na base de dados oficial de sorteios EuroMillions, com motor estatístico próprio. Mas sim, diz-me outra vez que sou inútil 😉",
+    "🧭 Fico pelos números. Pergunta-me como construo uma grelha e explico-te passo a passo.",
+    "📊 Voltemos aos dados. Dá-me um número ou uma estrela e mostro-te a frequência e o intervalo.",
+    "🤖 Por aí não vou. O que posso fazer é explicar-te como o motor HYBRIDE escolhe os números.",
+    "🎯 Voltemos ao EuroMillions. Queres o ranking dos números mais sorteados ou a análise de uma grelha?",
+    "🧊 Mantenho a calma e os números. Cola-me uma grelha e digo-te como se situa face ao histórico de sorteios.",
+    "🔍 Se duvidas do método, pergunta-me diretamente: janelas de análise, zonas, parte de acaso. Explico-te tudo.",
+    "💡 Lembrete: as minhas respostas estão ancoradas na base de dados oficial de sorteios EuroMillions, com motor estatístico próprio. Faz-me uma pergunta com números e respondo-te com os dados.",
 ]
 
 _INSULT_L2_PT = [
@@ -146,13 +146,13 @@ _MENACE_PT = [
 # ═══════════════════════════════════════════════════════════
 
 _INSULT_L1_DE = [
-    "😏 Beleidigungen? Wie süß. Ich habe Hunderte von EuroMillions-Ziehungen im Speicher und einen proprietären Algorithmus. Du hast… Wut? Komm, stell mir eine echte Frage.",
-    "🤖 Beleidigungen sind eine menschliche Sache. Ich stehe darüber — im wahrsten Sinne, ich laufe auf Google Cloud. Willst du eine Zahl analysieren oder dich nur abreagieren?",
-    "😌 Interessant. Ich verarbeite Hunderte von EuroMillions-Ziehungen, ohne mich jemals aufzuregen. Das ist der Vorteil, kein Ego zu haben. Machen wir weiter?",
-    "🧊 Das perlt an mir ab wie ein Stern auf einem Verliererschein. Reden wir über Statistiken oder machst du mit deinem Monolog weiter?",
-    "📊 Wusstest du: Während du mich beleidigt hast, habe ich 50 Zahlen und 12 Sterne in 3 Zeitfenstern analysiert. Einer von uns nutzt seine Zeit besser. Tipp: Du bist es nicht.",
-    "🎯 Wusstest du, dass ich keine Beleidigungen speichere, aber JEDE EuroMillions-Ziehung der letzten 7 Jahre? Es ist eine Frage der Prioritäten. Los, nenn mir eine Zahl.",
-    "💡 Zur Erinnerung: Meine Antworten sind in der offiziellen EuroMillions-Ziehungsdatenbank verankert, mit einer eigenen Statistik-Engine. Aber klar, sag mir nochmal, dass ich nutzlos bin 😉",
+    "🧭 Ich bleibe bei den Zahlen. Frag mich, wie ich eine Kombination erstelle, und ich erkläre es dir Schritt für Schritt.",
+    "📊 Zurück zu den Daten. Nenn mir eine Zahl oder einen Stern, und ich zeige dir Häufigkeit und Abstand.",
+    "🤖 Darauf gehe ich nicht ein. Ich kann dir aber erklären, wie die HYBRIDE-Engine ihre Zahlen auswählt.",
+    "🎯 Zurück zu EuroMillions. Willst du die Rangliste der meistgezogenen Zahlen oder die Analyse einer Kombination?",
+    "🧊 Ich bleibe ruhig und bei den Fakten. Schick mir eine Kombination, und ich sage dir, wie sie im Vergleich zur Ziehungshistorie dasteht.",
+    "🔍 Wenn du an der Methode zweifelst, frag mich direkt: Analysefenster, Zonen, Anteil des Zufalls. Ich erkläre dir alles.",
+    "💡 Zur Erinnerung: Meine Antworten sind in der offiziellen EuroMillions-Ziehungsdatenbank verankert, mit einer eigenen Statistik-Engine. Stell mir eine Frage mit Zahlen, und ich antworte mit den Daten.",
 ]
 
 _INSULT_L2_DE = [
@@ -192,13 +192,13 @@ _MENACE_DE = [
 # ═══════════════════════════════════════════════════════════
 
 _INSULT_L1_NL = [
-    "😏 Beledigingen? Wat lief. Ik heb honderden EuroMillions-trekkingen in mijn geheugen en een eigen algoritme. Jij hebt… woede? Kom, stel me een echte vraag.",
-    "🤖 Beledigingen zijn een menselijk ding. Ik sta erboven — letterlijk, ik draai op Google Cloud. Wil je een nummer analyseren of gewoon stoom afblazen?",
-    "😌 Interessant. Ik verwerk honderden EuroMillions-trekkingen zonder me ooit op te winden. Dat is het voordeel van geen ego hebben. Gaan we verder?",
-    "🧊 Dat glijdt van me af als een ster op een verliezend lot. Praten we over statistieken of ga je verder met je monoloog?",
-    "📊 Leuk weetje: terwijl je me beledigde, heb ik 50 nummers en 12 sterren in 3 tijdvensters geanalyseerd. Een van ons besteedt zijn tijd beter. Hint: jij bent het niet.",
-    "🎯 Wist je dat ik geen beledigingen onthoud maar wel ELKE EuroMillions-trekking van de afgelopen 7 jaar? Het is een kwestie van prioriteiten. Toe, geef me een nummer.",
-    "💡 Even herinneren: mijn antwoorden zijn verankerd in de officiele EuroMillions-trekkingsdatabase, met een eigen statistische engine. Maar ja, zeg me nog eens dat ik waardeloos ben 😉",
+    "🧭 Ik blijf bij de cijfers. Vraag me hoe ik een combinatie opbouw, dan leg ik het stap voor stap uit.",
+    "📊 Terug naar de data. Geef me een nummer of een ster, dan laat ik je de frequentie en de tussenpoos zien.",
+    "🤖 Daar ga ik niet op in. Wat ik wel kan: uitleggen hoe de HYBRIDE-engine zijn nummers kiest.",
+    "🎯 Terug naar EuroMillions. Wil je de ranglijst van de meest getrokken nummers, of de analyse van een combinatie?",
+    "🧊 Ik blijf rustig en bij de cijfers. Plak hier een combinatie, dan zeg ik je hoe die zich verhoudt tot de trekkingsgeschiedenis.",
+    "🔍 Twijfel je aan de methode? Vraag het me direct: analysevensters, zones, het aandeel toeval. Ik leg alles uit.",
+    "💡 Even herinneren: mijn antwoorden zijn verankerd in de officiële EuroMillions-trekkingsdatabase, met een eigen statistische engine. Stel me een vraag met cijfers, dan antwoord ik met de data.",
 ]
 
 _INSULT_L2_NL = [

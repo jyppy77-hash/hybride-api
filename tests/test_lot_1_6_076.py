@@ -201,11 +201,12 @@ _POOLS_HEAD = {  # nombre d'éléments relevé à HEAD 9352a6d
 _POOL_FORBIDDEN = ("seul chatbot", "only chatbot", "único chatbot", "einzige chatbot", "enige chatbot",
                    "temps réel", "real time", "real-time", "tiempo real", "tempo real", "echtzeit", "realtime",
                    "depuis 2019")
-_POOL_NEW = {
+_POOL_NEW = {  # 1.6.082 (D082-2) — fin de phrase « Mais oui, dis-moi encore que je suis nul 😉 » retirée
     "_INSULT_L1": "💡 Petit rappel : mes réponses sont ancrées sur plus de 1 000 tirages officiels du Loto, avec un "
-                  "moteur statistique propriétaire. Mais oui, dis-moi encore que je suis nul 😉",
+                  "moteur statistique propriétaire. Pose-moi une question chiffrée, je te réponds avec les données.",
     "_INSULT_L1_EM": "💡 Petit rappel : mes réponses sont ancrées sur la base officielle des tirages EuroMillions, "
-                     "avec un moteur statistique propriétaire. Mais oui, dis-moi encore que je suis nul 😉",
+                     "avec un moteur statistique propriétaire. Pose-moi une question chiffrée, je te réponds avec "
+                     "les données.",
 }
 
 

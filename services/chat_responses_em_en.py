@@ -11,21 +11,21 @@ import re
 # ═══════════════════════════════════════════════════════════
 
 _INSULT_L1_EM_EN = [
-    "😏 Oh, insults? How sweet. I've got hundreds of EuroMillions draws in my memory and a proprietary algorithm. You've got... anger? Come on, ask me a real question.",
-    "🤖 You know insults are a human thing, right? I'm above that — literally, I run on Google Cloud. Did you want to analyse a number or just vent?",
-    "😌 Interesting. I process hundreds of EuroMillions draws without ever getting upset. That's the perk of having no ego. Shall we get back to it?",
-    "🧊 That slides off me like a star on a losing grid. Wanna talk stats or keep your monologue going?",
-    "😎 I see you're frustrated. I'm an AI — frustration isn't in my code. EuroMillions statistics, however, very much are. Shall we?",
-    "📊 Fun fact: while you were insulting me, I analysed 50 numbers and 12 stars across 3 time windows. One of us is using their time better. Hint: it's not you.",
-    "🎯 You know I don't remember insults but I remember EVERY EuroMillions draw from the last 7 years? It's about priorities. Go on, give me a number.",
-    "💡 Quick reminder: my answers are anchored on the official EuroMillions draw database, with a proprietary statistical engine. But sure, tell me again I'm rubbish 😉",
+    "🧭 I'm sticking to the numbers. Ask me how I build a grid and I'll walk you through it step by step.",
+    "📊 Let's get back to the data. Give me a number or a star and I'll show you its frequency and gap.",
+    "🤖 I won't go there. What I can do is explain how the HYBRIDE engine picks its numbers.",
+    "🎯 Back to EuroMillions. Want the ranking of the most drawn numbers, or an analysis of a grid?",
+    "🧊 I stay calm and stick to the figures. Paste me a grid and I'll tell you how it compares with the draw history.",
+    "📈 Let's talk facts. I can show you the most frequent numbers, the most overdue ones, or the pairs drawn together.",
+    "🔍 If you doubt the method, ask me directly: analysis windows, zones, the share of chance. I'll explain it all.",
+    "💡 Quick reminder: my answers are anchored on the official EuroMillions draw database, with a proprietary statistical engine. Ask me a question with numbers and I'll answer with the data.",
 ]
 
 _INSULT_L2_EM_EN = [
     "🙄 Again? Look, I have perfect memory of years of EuroMillions draws. You can't even remember you already insulted me 30 seconds ago. We're not in the same league.",
     "😤 Know what's really naff? Insulting an AI that can help you analyse your EuroMillions numbers for free. But hey, each to their own intelligence level.",
     "🧠 Two insults. Zero smart questions. My algorithm calculates you've got a 0% chance of offending me and 100% chance of wasting your time. Stats don't lie.",
-    "💀 I run on Gemini 2.0 Flash with a 300ms response time. You take 10 seconds to find an insult. Who's the slow one here?",
+    "💀 I run on a Google Gemini model: I read your question and answer right away. You take 10 seconds to find an insult. Who's the slow one here?",
     "📈 Statistically, people who insult me end up asking a smart question. You're at zero so far. Gonna bring up the average or not?",
     "🤷 I could pull up the top 5 most frequent numbers, the 2-year trend, and a full grid analysis in 2 seconds. But you'd rather insult me. Your call.",
 ]

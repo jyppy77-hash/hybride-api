@@ -5,6 +5,17 @@ Tous les fichiers du projet DOIVENT importer depuis ce module.
 import os
 from datetime import date
 
+# LOT 1.6.082 — « hungry user », phase A (Release 1.6.082, 10/12/2026 ; audit P1 du 09/12, décisions Jyppy
+# du 09/12 08:31). Aucun .po, aucun JS/CSS, aucun prompt SQL.
+# D082-1 : Phase A — « gagner » isolé (et win / ganar / ganhar / gewinnen / winnen) exempté si le message
+#   contient un mot de méthode (grille, méthode, calcul, algorithme, score ; équivalents dans les 5 autres
+#   langues) ; phrases toujours prioritaires ; motif « combien … gagner »
+#   et équivalents (EN/ES/PT/DE/NL) étendus au verbe intercalé (Loto + EM, listes phrases et fortes).
+# D082-2 : pools L1 insultes réécrits (6 langues EM + Loto), même nombre de variantes, sans pique.
+# D082-3 : « Gemini 2.0 Flash » / « 300ms » retirés des pools L2 (FR EM, EN EM, Loto).
+# D082-4 : 7 prompts actifs — [CONTESTATION DE LA MÉTHODE], [SUIVI DES GRILLES], réponse type
+#   chaud / froid, ligne « Insultes ». Définitions chaud / froid existantes non alignées (question ouverte).
+
 # LOT 1.6.081 — Tranche 1, phase A (Release 1.6.081, 09/12/2026 ; audit P1 du 07/12, décisions Jyppy du 08/12).
 # Journalisation et observabilité (DJ3) + troncature minimale (DJ5). Aucun prompt, aucun .po, aucun JS/CSS.
 # DJ3 : request_id et trace Cloud Logging (logging.googleapis.com/trace) fixés dans AccessLogMiddleware
@@ -544,9 +555,9 @@ from datetime import date
 # V141 A.4 UX Fixes (Release 1.6.029, 13/05/2026) — rappel :
 #   Fix 1 rating popup 3 tiers (low 1-2 obligatoire / mid / high optionnels) sur 7 widgets +
 #   Fix 2 Phase OUT_OF_SCOPE_LOTTERY 25 patterns + cross-sell EM↔Loto + defense-in-depth Phase A.
-APP_VERSION = "1.6.081"
+APP_VERSION = "1.6.082"
 APP_NAME = "LotoIA"
-VERSION_DATE = "2026-12-09"
+VERSION_DATE = "2026-12-10"
 
 # Sitemap lastmod — auto-generated at import time (= deploy time on Cloud Run).
 # Override via DEPLOY_DATE env var in CI/CD if needed.

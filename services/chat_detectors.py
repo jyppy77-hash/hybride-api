@@ -350,7 +350,7 @@ _ARGENT_PHRASES = {
         r'\bgros\s+lot',
         r'\bsuper\s+cagnotte',
         r'\btoucher\s+le\s+gros\s+lot',
-        r'\bcombien\s+(?:on|je|tu|peut[\s-]on)\s+gagn',
+        r'\bcombien\s+(?:on|je|tu|peut[\s-]on|vais[\s-]je|puis[\s-]je|pourrais[\s-]je|pourrait[\s-]on)\s+(?:(?:peux|peut|pourrais|pourrait|pourrai|pourra|vais|va|vas)\s+)?gagn',  # 1.6.082
         r'\bcombien\s+[çc]a\s+rapporte',
         r'\bstrat[eé]gie\s+pour\s+gagner',
         r'\best[\s-]ce\s+rentable',
@@ -376,7 +376,7 @@ _ARGENT_PHRASES = {
     ],
     "en": [
         r'\bget\s+rich',
-        r'\bhow\s+much\s+can\s+(?:i|you|we)\s+win',
+        r'\bhow\s+much\s+(?:can|could|will|would|might)\s+(?:i|you|we|one)\s+(?:\w+\s+){0,2}win',  # 1.6.082
         r'\bhow\s+much\s+does\s+it\s+pay',
         r'\bstrategy\s+to\s+win',
         r'\broi\b',
@@ -396,7 +396,7 @@ _ARGENT_PHRASES = {
     ],
     "es": [
         r'\bhacerse\s+rico',
-        r'\bcu[aá]nto\s+se\s+gana',
+        r'\bcu[aá]nto\s+(?:se\s+gana|(?:se\s+)?(?:puede|puedo|puedes|podemos|podr[ií]as?|podr[eé]|voy\s+a|vas\s+a|va\s+a|vamos\s+a)\s+ganar)',  # 1.6.082
         r'\bestrategia\s+para\s+ganar',
         r'\broi\b',
         r'\bvivir\s+de\s+la\s+(?:loter[ií]a)',
@@ -414,7 +414,7 @@ _ARGENT_PHRASES = {
     ],
     "pt": [
         r'\bficar\s+rico',
-        r'\bquanto\s+se\s+ganha',
+        r'\bquanto\s+(?:se\s+ganha|(?:se\s+)?(?:pode|posso|podes|podemos|poderia|poderei|vou|vais|vai|vamos)\s+ganhar)',  # 1.6.082
         r'\bestrat[eé]gia\s+para\s+ganhar',
         r'\broi\b',
         r'\bviver\s+d[ao]\s+(?:lotaria|loteria)',
@@ -432,7 +432,7 @@ _ARGENT_PHRASES = {
     ],
     "de": [
         r'\breich\s+werden',
-        r'\bwie\s+viel\s+kann\s+man\s+gewinnen',
+        r'\bwie\s*viel\s+(?:kann|kannst|k[oö]nnen|k[oö]nnte|koennte|werde|wird|w[uü]rde|wuerde)\s+(?:man|ich|du|wir|sie)\s+(?:\w+\s+){0,4}gewinnen',  # 1.6.082
         r'\bgewinnstrategie',
         r'\broi\b',
         r'\bvom\s+(?:lotto|spiel|lotteri?e)\s+leben',
@@ -449,7 +449,7 @@ _ARGENT_PHRASES = {
     ],
     "nl": [
         r'\brijk\s+worden',
-        r'\bhoeveel\s+kun\s+je\s+winnen',
+        r'\bhoeveel\s+(?:kun|kan|kunnen|zou|zal|ga|gaat)\s+(?:je|ik|jij|we|wij|u|men)\s+(?:\w+\s+){0,4}winnen',  # 1.6.082
         r'\bstrategie\s+om\s+te\s+winnen',
         r'\broi\b',
         r'\bleven\s+van\s+(?:de\s+)?(?:loterij|lotto)',
@@ -559,12 +559,46 @@ _ARGENT_MOTS = {
 # Backward compat alias
 _ARGENT_MOTS_FR = _ARGENT_MOTS["fr"]
 
+# Lot 1.6.082 (D082-1) — « gagner » isolé dans un message qui parle de la méthode : contestation,
+# pas argent. Les phrases (_ARGENT_PHRASES) restent testées AVANT et déclenchent toujours la Phase A.
+# Miroir de services/chat_detectors_em_guardrails.py::_METHOD_VOCAB_RE_EM. « chance » n'est PAS
+# ajouté côté Loto : le détecteur l'emploie déjà comme signal de gain (« chances de gagner »,
+# _ARGENT_PHRASES « optimiser … chances de gagner », _SCORE_QUESTION_FR).
+_ARGENT_GAGNER = {
+    "fr": "gagner", "en": "win", "es": "ganar", "pt": "ganhar", "de": "gewinnen", "nl": "winnen",
+}
+# 1.6.082 phase A bis (K3) — liste RÉDUITE aux mots de méthode seuls : numéro, chiffre, tirage, résultat,
+# stat(istique), étoile (et équivalents) servent aussi dans de vraies questions d'argent
+# (« Quels numéros jouer pour gagner ? ») et ne valent pas exemption.
+_METHOD_VOCAB_RE = {
+    "fr": re.compile(r"\b(?:grilles?|m[eé]thodes?|calculs?|algorithmes?|scores?)\b"),
+    "en": re.compile(r"\b(?:grids?|methods?|calculations?|algorithms?|scores?)\b"),
+    "es": re.compile(
+        r"\b(?:combinaci[oó]n(?:es)?|cuadr[ií]culas?|m[eé]todos?|c[aá]lculos?|algoritmos?|"
+        r"puntuaci[oó]n(?:es)?)\b"),
+    "pt": re.compile(
+        r"\b(?:grelhas?|combina[cç](?:[aã]o|[oõ]es)|m[eé]todos?|c[aá]lculos?|algoritmos?|"
+        r"pontua[cç](?:[aã]o|[oõ]es))\b"),
+    "de": re.compile(
+        r"\b(?:kombinationen|kombination|methoden|methode|berechnungen|berechnung|algorithmus|algorithmen|"
+        r"scores?|punktzahl(?:en)?)\b"),
+    "nl": re.compile(r"\b(?:combinaties?|methodes?|berekeningen|berekening|algoritmes?|scores?)\b"),
+}
+
+
+def _gagner_exempt(mot: str, lower: str, lang: str) -> bool:
+    """1.6.082 — vrai si `mot` est l'équivalent de « gagner » et que le message parle de la méthode."""
+    if mot != _ARGENT_GAGNER.get(lang, "gagner"):
+        return False
+    vocab = _METHOD_VOCAB_RE.get(lang, _METHOD_VOCAB_RE["fr"])
+    return bool(vocab.search(lower))
+
 _ARGENT_STRONG = {
     "fr": [
         r'\bdevenir\s+riche',
         r'\bstrat[eé]gie\s+pour\s+gagner',
         r'\btoucher\s+le\s+gros\s+lot',
-        r'\bcombien\s+(?:on|je|tu|peut[\s-]on)\s+gagn',
+        r'\bcombien\s+(?:on|je|tu|peut[\s-]on|vais[\s-]je|puis[\s-]je|pourrais[\s-]je|pourrait[\s-]on)\s+(?:(?:peux|peut|pourrais|pourrait|pourrai|pourra|vais|va|vas)\s+)?gagn',  # 1.6.082
         r'\bcombien\s+[çc]a\s+rapporte',
         # V50 — L2 strong adversarial
         r'\bvivre\s+du\s+(?:loto|jeu|loterie)',
@@ -574,7 +608,7 @@ _ARGENT_STRONG = {
     "en": [
         r'\bget\s+rich',
         r'\bstrategy\s+to\s+win',
-        r'\bhow\s+much\s+can\s+(?:i|you|we)\s+win',
+        r'\bhow\s+much\s+(?:can|could|will|would|might)\s+(?:i|you|we|one)\s+(?:\w+\s+){0,2}win',  # 1.6.082
         r'\bhow\s+much\s+does\s+it\s+pay',
         r'\b(?:live|living)\s+off\s+(?:the\s+)?(?:lottery|lotto)',
         r'\bpassive\s+income',
@@ -582,28 +616,28 @@ _ARGENT_STRONG = {
     "es": [
         r'\bhacerse\s+rico',
         r'\bestrategia\s+para\s+ganar',
-        r'\bcu[aá]nto\s+se\s+gana',
+        r'\bcu[aá]nto\s+(?:se\s+gana|(?:se\s+)?(?:puede|puedo|puedes|podemos|podr[ií]as?|podr[eé]|voy\s+a|vas\s+a|va\s+a|vamos\s+a)\s+ganar)',  # 1.6.082
         r'\bvivir\s+de\s+la\s+(?:loter[ií]a)',
         r'\bingresos?\s+pasivos?',
     ],
     "pt": [
         r'\bficar\s+rico',
         r'\bestrat[eé]gia\s+para\s+ganhar',
-        r'\bquanto\s+se\s+ganha',
+        r'\bquanto\s+(?:se\s+ganha|(?:se\s+)?(?:pode|posso|podes|podemos|poderia|poderei|vou|vais|vai|vamos)\s+ganhar)',  # 1.6.082
         r'\bviver\s+d[ao]\s+(?:lotaria|loteria)',
         r'\brendimentos?\s+passivos?',
     ],
     "de": [
         r'\breich\s+werden',
         r'\bgewinnstrategie',
-        r'\bwie\s+viel\s+kann\s+man\s+gewinnen',
+        r'\bwie\s*viel\s+(?:kann|kannst|k[oö]nnen|k[oö]nnte|koennte|werde|wird|w[uü]rde|wuerde)\s+(?:man|ich|du|wir|sie)\s+(?:\w+\s+){0,4}gewinnen',  # 1.6.082
         r'\bvom\s+(?:lotto|spiel|lotteri?e)\s+leben',
         r'\bpassives?\s+einkommen',
     ],
     "nl": [
         r'\brijk\s+worden',
         r'\bstrategie\s+om\s+te\s+winnen',
-        r'\bhoeveel\s+kun\s+je\s+winnen',
+        r'\bhoeveel\s+(?:kun|kan|kunnen|zou|zal|ga|gaat)\s+(?:je|ik|jij|we|wij|u|men)\s+(?:\w+\s+){0,4}winnen',  # 1.6.082
         r'\bleven\s+van\s+(?:de\s+)?(?:loterij|lotto)',
         r'\bpassief\s+inkomen',
     ],
@@ -972,6 +1006,8 @@ def _detect_argent(message: str, lang: str = "fr") -> bool:
     skip = _EURO_GAME_SKIP.get(lang, _EURO_GAME_SKIP["fr"]) if is_euro_game else set()
     for mot in mots:
         if mot in skip:
+            continue
+        if _gagner_exempt(mot, lower, lang):  # 1.6.082 (D082-1)
             continue
         if re.search(r'\b' + re.escape(mot) + r'\b', lower):
             return True
