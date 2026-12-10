@@ -11,6 +11,10 @@ Phrases de test : toutes SYNTHÉTIQUES (aucune phrase de visiteur).
   T-V   pools : aucune version de modèle (« Gemini 2.0 », « 300ms »).
   T-R   prompts actifs : blocs [CONTESTATION…], [SUIVI…], chaud / froid, ligne « Insultes » ;
         même position relative (juste après le renvoi méthodologie) ; interdits présents ; aucune pondération.
+  T-F6  082 bis (posture face à la contestation) : ouvertures sans compliment, exception « énergie »,
+        exception dans le bloc du calcul, bloc (a) réécrit (priorité, registre, trois faits, exception
+        détresse vers la règle du jeu responsable, sans crochets — A3 / D-12, phrase « HYBRIDE … ne prédit
+        rien », PT « O HYBRIDE » — A3 / D-13) ; [JEU RESPONSABLE] identique au HEAD 91c2dc1.
   T-N   version (plancher).
 """
 import importlib
@@ -482,6 +486,226 @@ def test_r_block_a_no_compliment_opener(key):
     phrase = _NO_COMPLIMENT_OPENER[key]
     assert "\n".join(_lines(key)).count(phrase) == 1, key
     assert phrase in " ".join(_block_a(key)), key
+
+
+# ═══════════════════════════════════════════════════════
+# T-F6 — 082 bis : posture face à la contestation (M1 à M4)
+# ═══════════════════════════════════════════════════════
+
+_CALC_HEADER = {
+    "loto": "[QUESTIONS SUR LE CALCUL DU MOTEUR]", "fr": "[QUESTIONS SUR LE CALCUL DU MOTEUR]",
+    "en": "[QUESTIONS ABOUT HOW THE ENGINE CALCULATES]", "es": "[PREGUNTAS SOBRE EL CÁLCULO DEL MOTOR]",
+    "pt": "[PERGUNTAS SOBRE O CÁLCULO DO MOTOR]", "de": "[FRAGEN ZUR BERECHNUNG DES MOTORS]",
+    "nl": "[VRAGEN OVER DE BEREKENING VAN DE MOTOR]",
+}
+_JR_HEADER = {
+    "loto": "[JEU RESPONSABLE]", "fr": "[JEU RESPONSABLE]", "en": "[RESPONSIBLE GAMBLING]",
+    "es": "[JUEGO RESPONSABLE]", "pt": "[JOGO RESPONSÁVEL]", "de": "[VERANTWORTUNGSVOLLES SPIELEN]",
+    "nl": "[VERANTWOORD GOKKEN]",
+}
+# MD5 du bloc [JEU RESPONSABLE] (lignes jusqu'à la première ligne vide, jointes par \n), relevé au HEAD 91c2dc1
+_JR_MD5_HEAD = {
+    "loto": "c3e2c902f50ca90334d52ac29031b686", "fr": "c3e2c902f50ca90334d52ac29031b686",
+    "en": "1fe1af7acab297e1304b00c69241f301", "es": "c97f652565e000c610b9dc30d7bc8c14",
+    "pt": "670c0c240703cb19f92cab04771cc8a8", "de": "851bf7c052106f11b2af876cd0cabc1c",
+    "nl": "dbce3e1a149c4298ddb14f9a26df07fc",
+}
+_PRIORITY_START = {
+    "loto": "Ce bloc prime sur", "fr": "Ce bloc prime sur", "en": "This block takes precedence over",
+    "es": "Este bloque prevalece sobre", "pt": "Este bloco prevalece sobre", "de": "Dieser Block hat Vorrang vor",
+    "nl": "Dit blok gaat voor op",
+}
+_REGISTER_START = {
+    "loto": "- Registre : tu es le boss", "fr": "- Registre : tu es le boss", "en": "- Register: you're the boss",
+    "es": "- Registro: eres el jefe", "pt": "- Registo: és o chefe", "de": "- Register: Du bist der Boss",
+    "nl": "- Register: jij bent de baas",
+}
+_CONCEDE_START = {
+    "loto": "- Ne concède pas", "fr": "- Ne concède pas", "en": "- Do not concede", "es": "- No concedas",
+    "pt": "- Não concedas", "de": "- Räume nichts ein", "nl": "- Geef niet toe",
+}
+_EXCEPTION_START = {
+    "loto": "- Exception, priorité absolue :", "fr": "- Exception, priorité absolue :",
+    "en": "- Exception, absolute priority:", "es": "- Excepción, prioridad absoluta:",
+    "pt": "- Exceção, prioridade absoluta:", "de": "- Ausnahme, absolute Priorität:",
+    "nl": "- Uitzondering, absolute voorrang:",
+}
+_CALC_TRIGGER_END = {
+    "loto": "les pourcentages ou le détail du calcul du moteur :",
+    "fr": "les pourcentages ou le détail du calcul du moteur :",
+    "en": "the percentages or the details of the engine's calculation:",
+    "es": "los porcentajes o el detalle del cálculo del motor:",
+    "pt": "as percentagens ou o detalhe do cálculo do motor:",
+    "de": "den Prozentsätzen oder den Details der Berechnung des Motors fragt:",
+    "nl": "de percentages of de details van de berekening van de motor:",
+}
+_CALC_EXCEPTION = {
+    "loto": "- Sauf si l'utilisateur conteste ou critique la méthode : applique alors [CONTESTATION DE LA MÉTHODE].",
+    "fr": "- Sauf si l'utilisateur conteste ou critique la méthode : applique alors [CONTESTATION DE LA MÉTHODE].",
+    "en": "- Unless the user challenges or criticises the method: then apply [CHALLENGES TO THE METHOD].",
+    "es": "- Salvo si el usuario cuestiona o critica el método: aplica entonces [CUESTIONAMIENTO DEL MÉTODO].",
+    "pt": "- Exceto se o utilizador contestar ou criticar o método: aplica então [CONTESTAÇÃO DO MÉTODO].",
+    "de": "- Außer wenn der Nutzer die Methode anzweifelt oder kritisiert: wende dann [KRITIK AN DER METHODE] an.",
+    "nl": "- Behalve als de gebruiker de methode betwist of bekritiseert: pas dan [KRITIEK OP DE METHODE] toe.",
+}
+_ENERGY_EXCEPTION = {
+    "loto": "Adapte l'énergie au ton de l'utilisateur — sauf face à une contestation de la méthode : voir ",
+    "fr": "Adapte l'énergie au ton de l'utilisateur — sauf face à une contestation de la méthode : voir ",
+    "en": "Match the user's energy — except when the user challenges the method: see ",
+    "es": "Adapta tu energía a la del usuario — salvo ante un cuestionamiento del método: ver ",
+    "pt": "Adapta a tua energia à do utilizador — exceto perante uma contestação do método: ver ",
+    "de": "Passe deine Energie an die des Nutzers an — außer bei Kritik an der Methode: siehe ",
+    "nl": "Pas je energie aan die van de gebruiker aan — behalve bij kritiek op de methode: zie ",
+}
+_NEUTRAL_OPENERS = {
+    "loto": ('"Regardons les chiffres."', '"Voilà ce que disent les tirages :"', '"Allez, on regarde ça."',
+             '"OK, côté données :"'),
+    "en": ('"Let\'s look at the numbers."', '"Here\'s what the draws say:"', '"Right, let\'s check."',
+           '"OK, data-wise:"'),
+    "es": ('"Veamos las cifras."', '"Esto dicen los sorteos:"', '"Venga, vamos a verlo."',
+           '"Vale, en cuanto a datos:"'),
+    "pt": ('"Vamos aos números."', '"Eis o que dizem os sorteios:"', '"Vá, vamos ver isso."',
+           '"OK, quanto aos dados:"'),
+    "de": ('"Schauen wir uns die Zahlen an."', '"Das sagen die Ziehungen:"', '"Gut, sehen wir nach."',
+           '"OK, zu den Daten:"'),
+    "nl": ('"Laten we naar de cijfers kijken."', '"Dit zeggen de trekkingen:"', '"Kom, we kijken even."',
+           '"Oké, qua data:"'),
+}
+_NEUTRAL_OPENERS["fr"] = _NEUTRAL_OPENERS["loto"]
+# Compliments d'ouverture retirés (listes d'ouvertures, [MÉMOIRE CONVERSATIONNELLE], exemple [CAS LIMITES])
+_QUESTION_COMPLIMENTS = ("bonne question", "oh intéressant", "great question", "good question", "oh interesting",
+                         "buena pregunta", "curioso!", "boa pergunta", "gute frage", "goede vraag", '"interessant!"')
+
+
+def _block_after(key, header):
+    lines = _lines(key)
+    i = lines.index(header)
+    out = []
+    for ln in lines[i + 1:]:
+        if not ln.strip():
+            break
+        out.append(ln)
+    return out
+
+
+_NO_PREDICTION = {  # texte exact du HEAD 91c2dc1 (doctrine ANJ), conservé dans le bloc (a) réécrit
+    "loto": "HYBRIDE analyse l'historique, il ne prédit rien.",
+    "fr": "HYBRIDE analyse l'historique, il ne prédit rien.",
+    "en": "HYBRIDE analyses the history; it predicts nothing.",
+    "es": "HYBRIDE analiza el historial; no predice nada.",
+    "pt": "O HYBRIDE analisa o histórico; não prevê nada.",  # A3 (D-13) : article rétabli
+    "de": "HYBRIDE analysiert die Historie; es sagt nichts voraus.",
+    "nl": "HYBRIDE analyseert de geschiedenis; het voorspelt niets.",
+}
+
+
+@pytest.mark.parametrize("key", list(_PROMPTS))
+def test_f6_block_a_no_prediction_sentence(key):
+    """Phase A2 — « HYBRIDE … ne prédit rien » : une seule fois dans le prompt, dans le bloc (a)."""
+    phrase = _NO_PREDICTION[key]
+    assert "\n".join(_lines(key)).count(phrase) == 1, key
+    assert sum(phrase in ln for ln in _block_a(key)) == 1, key
+
+
+@pytest.mark.parametrize("key", list(_PROMPTS))
+def test_f6_block_a_priority_first_line(key):
+    """M4 — 1re ligne du bloc (a) : il prime sur le bloc du calcul et sur le renvoi méthodologie."""
+    first = _block_a(key)[0]
+    assert first.startswith(_PRIORITY_START[key]), first
+    assert _CALC_HEADER[key] in first and _REFERRAL[key] in first, first
+
+
+@pytest.mark.parametrize("key", list(_PROMPTS))
+def test_f6_block_a_register_before_forbidden(key):
+    """M4 — registre « boss » (1re phrase = un fait) en 2e ligne, AVANT la ligne des interdits (QE-5, option b)."""
+    block = _block_a(key)
+    assert block[1].startswith(_REGISTER_START[key]), block[1]
+    concede = [n for n, ln in enumerate(block) if ln.startswith(_CONCEDE_START[key])]
+    assert len(concede) == 1 and concede[0] > 1, concede
+
+
+@pytest.mark.parametrize("key", list(_PROMPTS))
+def test_f6_block_a_three_facts(key):
+    """M4 — trois faits numérotés, dans l'ordre ; le 1er porte les zones du jeu."""
+    block = _block_a(key)
+    idx = []
+    for n in ("1", "2", "3"):
+        hits = [i for i, ln in enumerate(block) if ln.startswith("  %s. " % n)]
+        assert len(hits) == 1, (key, n, hits)
+        idx.append(hits[0])
+    assert idx == sorted(idx) and idx[2] - idx[0] == 2, idx
+    assert _ZONES[key] in block[idx[0]], block[idx[0]]
+
+
+_JR_RULE = {  # A3 (D-12) — renvoi sans crochets vers la règle du jeu responsable (section plus bas)
+    "loto": ("applique la règle du jeu responsable (voir plus bas)",
+             "la règle du jeu responsable prime toujours"),
+    "en": ("apply the responsible gambling rule (see below)",
+           "the responsible gambling rule always takes precedence"),
+    "es": ("aplica la regla del juego responsable (ver más abajo)",
+           "la regla del juego responsable prevalece siempre"),
+    "pt": ("aplica a regra do jogo responsável (ver mais abaixo)", "a regra do jogo responsável prevalece sempre"),
+    "de": ("wende die Regel für verantwortungsvolles Spielen an (siehe unten)",
+           "hat die Regel für verantwortungsvolles Spielen immer Vorrang"),
+    "nl": ("pas de regel voor verantwoord gokken toe (zie hieronder)",
+           "gaat de regel voor verantwoord gokken altijd voor"),
+}
+_JR_RULE["fr"] = _JR_RULE["loto"]
+
+
+@pytest.mark.parametrize("key", list(_PROMPTS))
+def test_f6_block_a_responsible_gambling_exception(key):
+    """M4 + A3 (D-12) — dernière ligne du bloc (a) : exception détresse → règle du jeu responsable, qui prime ;
+    aucun nom de section entre crochets ; la section [JEU RESPONSABLE] (et équivalents) est plus bas."""
+    last = _block_a(key)[-1]
+    assert last.startswith(_EXCEPTION_START[key]), last
+    assert "[" not in last and "]" not in last, last
+    for part in _JR_RULE[key]:
+        assert last.count(part) == 1, (key, part)
+    lines = _lines(key)
+    assert lines.index(_JR_HEADER[key]) > lines.index(_HEADERS[key][0]), key
+
+
+@pytest.mark.parametrize("key", list(_PROMPTS))
+def test_f6_responsible_gambling_block_unchanged(key):
+    """[JEU RESPONSABLE] et équivalents : identiques au HEAD 91c2dc1 (MD5 du bloc)."""
+    import hashlib
+    block = _block_after(key, _JR_HEADER[key])
+    assert hashlib.md5("\n".join(block).encode("utf-8")).hexdigest() == _JR_MD5_HEAD[key], key
+
+
+@pytest.mark.parametrize("key", list(_PROMPTS))
+def test_f6_no_question_compliment_anywhere(key):
+    """M1 — plus aucun compliment sur la question dans les listes d'ouvertures, [MÉMOIRE] et les exemples.
+    Les interdits du bloc (a) (« super question », « excellent question »…) ne sont pas visés."""
+    text = "\n".join(_lines(key)).lower()
+    for c in _QUESTION_COMPLIMENTS:
+        assert c not in text, (key, c)
+
+
+@pytest.mark.parametrize("key", list(_PROMPTS))
+def test_f6_neutral_openers_present(key):
+    """M1 — les ouvertures neutres remplacent les compliments, sur la ligne de la liste d'ouvertures."""
+    hits = [ln for ln in _lines(key) if all(o in ln for o in _NEUTRAL_OPENERS[key])]
+    assert len(hits) == 1, (key, len(hits))
+
+
+@pytest.mark.parametrize("key", list(_PROMPTS))
+def test_f6_calc_block_contest_exception(key):
+    """M3 — exception « contestation » juste après la ligne de déclenchement du bloc du calcul."""
+    lines = _lines(key)
+    i = lines.index(_CALC_HEADER[key])
+    assert lines[i + 2] == _CALC_TRIGGER_END[key], lines[i + 2]
+    assert lines[i + 3] == _CALC_EXCEPTION[key], lines[i + 3]
+    assert lines.count(_CALC_EXCEPTION[key]) == 1
+
+
+@pytest.mark.parametrize("key", list(_PROMPTS))
+def test_f6_energy_line_contest_exception(key):
+    """M2 — « adapte l'énergie… » sauf face à une contestation, avec renvoi vers le bloc (a)."""
+    hits = [ln for ln in _lines(key) if _ENERGY_EXCEPTION[key] in ln]
+    assert len(hits) == 1, (key, len(hits))
+    assert hits[0].rstrip().endswith(_HEADERS[key][0] + "."), hits[0]
 
 
 # ═══════════════════════════════════════════════════════

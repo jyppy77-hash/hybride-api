@@ -42,6 +42,9 @@ from services.chat_utils import _format_date_fr
 from services.base_chat_utils import _format_last_draw_context
 from services.base_chat_utils import _P_TIES_FETCH  # Lot 1.6.074 D3
 from services.stats_analysis import should_inject_pedagogical_context, PEDAGOGICAL_CONTEXT
+from services.chat_contestation import (  # Lot 1.6.082 bis (variante B)
+    build_contest_block, contest_lang, detect_contestation, wants_data,
+)
 from services.decay_state import get_decay_state
 from config.engine import STRICT_HALLUCINATION_BLOCK_ENABLED  # V131.G
 from config.engine import STRICT_STAT_CHECK_ENABLED  # Lot 1.6.065 — contrôle 4
@@ -1170,8 +1173,17 @@ async def _prepare_chat_context_base(
     # ── Anti-re-introduction ──
     system_prompt += ANTI_REINTRO_BLOCK
 
-    # ── Contexte pédagogique ──
-    if should_inject_pedagogical_context(message):
+    # ── Lot 1.6.082 bis (D-1) — contestation de la méthode : détection UNE fois, ici, sur le message
+    # d'origine (avant tout reroutage SQL) et l'historique brut du client. Fonction pure (motifs) ;
+    # le bloc est ajouté au message utilisateur à l'assemblage, jamais à enrichment_context.
+    _contest_lang = contest_lang(lang)
+    _contest_message = message
+    _contest = detect_contestation(message, _contest_lang, history)
+    _contest_active = _contest in ("contestation", "relance")
+    _contest_sql_skipped = False
+
+    # ── Contexte pédagogique ── (082 bis : retiré pour une contestation ou une relance)
+    if not _contest_active and should_inject_pedagogical_context(message):
         system_prompt += PEDAGOGICAL_CONTEXT
 
     # V131.A migration ADC : Vertex AI utilise désormais Application Default
@@ -1961,7 +1973,14 @@ async def _prepare_chat_context_base(
         _sql_kw["sql_gen_kwargs"] = _sql_gen_kwargs_fn(lang)
     _sql_failure_box = {}  # 1.6.078 (D6) — cause d'échec final de la génération SQL
     _sql_kw["failure_box"] = _sql_failure_box
-    if _g_forced_only:
+    # Lot 1.6.082 bis (D-5) — contestation / relance sans chiffre ni demande de donnée : la génération
+    # SQL est sautée, seulement quand elle aurait été tentée (force_sql jamais contourné).
+    if (_contest_active and not force_sql and not _continuation_mode and not enrichment_context
+            and not _g_forced_only and not _p_exact_sql and cfg["has_data_signal"](message)
+            and not wants_data(_contest_message, _contest_lang)):
+        _contest_sql_skipped = True
+        logger.info(f"{_lp} Lot 1.6.082 bis : contestation sans demande de donnee, Phase SQL sautee")
+    if _g_forced_only or _contest_sql_skipped:
         _sql_query, _sql_status = None, "N/A"
     else:
         enrichment_context, _sql_query, _sql_status = await run_text_to_sql(
@@ -2030,10 +2049,29 @@ async def _prepare_chat_context_base(
         else:
             enrichment_context = _country_context
 
+    # ── Lot 1.6.082 bis (D-1, D-4, D-6) — bloc [CONTEXTE CONTESTATION] dans le message utilisateur
+    # seulement (jamais dans enrichment_context : température, V131.G et contrôle 4 inchangés).
+    # D-4 : aucune injection quand le tour mène à une génération de grille (Phase G atteinte).
+    # Ligne de journal sans aucun texte du message.
+    _contest_block = ""
+    if _contest_active and not _phase_g_attempted:
+        _contest_block = build_contest_block(cfg.get("game", "loto"), lang)
+    if _contest_active:
+        logger.info(
+            "[CONTESTATION] game=%s lang=%s kind=%s phase=%s sql_skipped=%d",
+            cfg.get("game", "loto"), lang, _contest, _phase, int(_contest_sql_skipped),
+        )
+
     if _continuation_mode and _enriched_message:
-        user_text = f"[Page: {page}]\n\n{_enriched_message}"
+        if _contest_block:
+            user_text = f"[Page: {page}]\n\n{_contest_block}\n\n{_enriched_message}"
+        else:
+            user_text = f"[Page: {page}]\n\n{_enriched_message}"
     elif enrichment_context:
-        user_text = f"[Page: {page}]\n\n{enrichment_context}\n\n[Question utilisateur] {message}"
+        _cb = f"{_contest_block}\n\n" if _contest_block else ""
+        user_text = f"[Page: {page}]\n\n{enrichment_context}\n\n{_cb}[Question utilisateur] {message}"
+    elif _contest_block:
+        user_text = f"[Page: {page}]\n\n{_contest_block}\n\n[Question utilisateur] {message}"
     else:
         user_text = f"[Page: {page}] {message}"
 
@@ -2070,5 +2108,8 @@ async def _prepare_chat_context_base(
             "sql_error_cause": _sql_failure_box.get("cause"),  # 1.6.078 (D6) / 1.6.079 (D11) — Sql* ou None
             "grid_count": _grid_count, "has_exclusions": _has_exclusions,
             "enrichment_context": enrichment_context,
+            # Lot 1.6.082 bis (D-6) — non persistés (log_from_meta ne lit pas ces clés)
+            "contestation": _contest, "contest_injected": bool(_contest_block),
+            "contest_sql_skipped": _contest_sql_skipped,
         },
     }

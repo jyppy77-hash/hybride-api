@@ -310,7 +310,9 @@ _INTERNAL_TAGS_PATTERNS = (
     r'\[REFERENCE[^\]]*\]',
     r'\[BREAKDOWN[^\]]*\]',
     r'\[CONTRAINTES UTILISATEUR[^\]]*\]',  # V141 A.1 — Phase G constraints
-    r'\[SESSION\]',                          # V141 A.1 — _build_session_context_base
+    # V141 A.1 — _build_session_context_base ; Lot 1.6.082 bis (A4) : + [RESPONSE], balise inventée par le
+    # modèle (banc v2 DE-N6) — même entrée ; [/RESPONSE] relève du motif des balises fermantes ci-dessous.
+    r'\[(?:SESSION|RESPONSE)\]',
     r'\[CHIFFRES EXACTS[^\]]*\]',            # V141 A.1 — tag isolé (cas F7 audit Phase 2.5)
     r'\[MESSAGE A ADAPTER[^\]]*\]',
     r'\[CONTEXTE TEMPOREL[^\]]*\]',          # V142.F-bis — anti-fuite bloc ancrage temporel
@@ -321,7 +323,8 @@ _INTERNAL_TAGS_PATTERNS = (
     r'\[RESULTADO SORTEIO[^\]]*\]',
     # tirage à venir / pas de tirage ce jour (_DRAW_PENDING_CTA_*, _NO_DRAW_THIS_DAY_*), Phase GEO EM
     # (_EM_COUNTRY_CONTEXT), contexte pédagogique (stats_analysis.PEDAGOGICAL_CONTEXT, prompt système)
-    r'\[CONTEXTE (?:TIRAGE À VENIR|PAS DE TIRAGE CE JOUR|GÉOGRAPHIQUE|PÉDAGOGIQUE)[^\]]*\]',
+    # Lot 1.6.082 bis : + CONTESTATION (bloc [CONTEXTE CONTESTATION] du message utilisateur)
+    r'\[CONTEXTE (?:TIRAGE À VENIR|PAS DE TIRAGE CE JOUR|GÉOGRAPHIQUE|PÉDAGOGIQUE|CONTESTATION)[^\]]*\]',
     r'\[UPCOMING DRAW CONTEXT[^\]]*\]',
     r'\[NO DRAW THIS DAY CONTEXT[^\]]*\]',
     r'\[CONTEXTO (?:SORTEO PRÓXIMO|SORTEIO PRÓXIMO|SIN SORTEO|SEM SORTEIO|GEOGRÁFICO)[^\]]*\]',
@@ -344,7 +347,9 @@ _INTERNAL_TAGS_PATTERNS = (
     r'\[FOUT HYBRIDE-GENERATIE[^\]]*\]',
     # blocs du prompt système (chat_pipeline_shared.py : langue forcée, ANTI_REINTRO_BLOCK)
     r'\[LANGUE — RÈGLE OBLIGATOIRE[^\]]*\]',
-    r'\[RAPPEL CRITIQUE[^\]]*\]',
+    # Lot 1.6.082 bis (D-12) — + noms de section du prompt que le modèle peut recopier : [JEU RESPONSABLE]
+    # et ses équivalents, [CONTESTATION DE LA MÉTHODE] et ses équivalents (casse ignorée ; même entrée)
+    r'\[(?:RAPPEL CRITIQUE|(?i:JEU RESPONSABLE|RESPONSIBLE GAMBLING|JUEGO RESPONSABLE|JOGO RESPONS[ÁA]VEL|VERANTWORTUNGSVOLLES SPIELEN|VERANTWOORD GOKKEN|CONTESTATION DE LA M[ÉE]THODE|CHALLENGES TO THE METHOD|CUESTIONAMIENTO DEL M[ÉE]TODO|CONTESTA[ÇC][ÃA]O DO M[ÉE]TODO|KRITIK AN DER METHODE|KRITIEK OP DE METHODE))[^\]]*\]',
     # V141 A.1 — BUG #3 (cas H4 06/05/2026) — pattern global tags fermants `[/...]`
     # Couvre [/RÉSULTAT TIRAGE], [/GRILLE GÉNÉRÉE PAR HYBRIDE], [/DONNÉES TEMPS RÉEL],
     # [/BREAKDOWN — Critères], etc. Caractères : lettres latines accentuées + chiffres
@@ -398,6 +403,12 @@ _SQL_ROW_KEY = r"[\w()*]{1,64}"
 _SQL_ROW_NUM = r"\d+(?:[.,]\d+)?"
 _SQL_ROW_SEG = _SQL_ROW_KEY + r":\s*" + _SQL_ROW_NUM + r"\s*\|\s*"
 _SQL_ROW_LINE_RE = re.compile(r"\s*(?:" + _SQL_ROW_SEG + r")+" + _SQL_ROW_KEY + r":\s*" + _SQL_ROW_NUM + r"\s*")
+# Lot 1.6.082 bis (A4) — ligne « clé_de_session: nombre » inventée par le modèle en tête de réponse (banc v2
+# DE-N6 : « fragen_gestellt: 1 », 6 langues : questions_posees, questions_asked…). Même mécanisme que les
+# lignes SQL ci-dessus (ligne ENTIÈRE, texte entier et flux ; préfixes déjà retenus par
+# _SQL_ROW_PREFIX_RE) : un seul segment, clé ≤ 64 caractères commençant par une lettre et contenant « _ ».
+# « num: 35 » (sans « _ ») reste libre (test T-C du 1.6.079).
+_SESSION_KEY_LINE_RE = re.compile(r"\s*(?=\w{1,64}:)[^\W\d_]\w*_\w*:\s*" + _SQL_ROW_NUM + r"\s*")
 # Début de ligne qui PEUT encore devenir une ligne « clé: nombre | … » (sur-ensemble des préfixes :
 # retenir trop longtemps ne coûte que de la latence, jamais une divergence).
 _SQL_ROW_PREFIX_RE = re.compile(
@@ -412,11 +423,12 @@ _SQL_COUNT_HEAD = "... ("
 
 
 def _is_internal_line(line: str) -> bool:
-    """1.6.079 (D8) — vrai si la ligne entière (sans \\n) est une ligne brute du bloc SQL."""
+    """1.6.079 (D8) — vrai si la ligne entière (sans \\n) est une ligne brute du bloc SQL.
+    1.6.082 bis (A4) — ou une ligne « clé_de_session: nombre » (_SESSION_KEY_LINE_RE)."""
     if len(line) >= _RAWLINE_HOLD_CAP:
         return False
     return bool(_SQL_ROW_LINE_RE.fullmatch(line) or line.strip() == _SQL_V111_LINE
-                or _SQL_COUNT_LINE_RE.fullmatch(line))
+                or _SQL_COUNT_LINE_RE.fullmatch(line) or _SESSION_KEY_LINE_RE.fullmatch(line))
 
 
 def _line_may_be_internal(prefix: str) -> bool:

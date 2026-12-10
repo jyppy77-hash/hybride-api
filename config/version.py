@@ -5,8 +5,17 @@ Tous les fichiers du projet DOIVENT importer depuis ce module.
 import os
 from datetime import date
 
-# LOT 1.6.082 — « hungry user », phase A (Release 1.6.082, 10/12/2026 ; audit P1 du 09/12, décisions Jyppy
-# du 09/12 08:31). Aucun .po, aucun JS/CSS, aucun prompt SQL.
+# LOT 1.6.082 — « hungry user » (Release 1.6.082, 10/12/2026 ; audit P1 du 09/12, décisions Jyppy du 09/12
+# 08:31). Aucun .po, aucun JS/CSS, aucun prompt SQL. État complet : phase A (D082-1 à 4 ci-dessous),
+# A bis (bloc (a) sans numéro froid ; interdits non repris ailleurs ; renvois du bloc (a) vers des en-têtes
+# existants), A ter (pas de compliment sur la question, même en ouverture), puis 082 bis :
+#   prompts (7) — ouvertures neutres, exceptions « énergie » et « calcul », bloc (a) réécrit (priorité,
+#   registre, trois faits, « HYBRIDE … ne prédit rien », exception détresse vers la règle du jeu responsable,
+#   sans crochets) ; [JEU RESPONSABLE] et équivalents inchangés (MD5 du HEAD 91c2dc1) ;
+#   variante B — services/chat_contestation.py (contestation / relance / détresse, 6 langues) ; bloc
+#   [CONTEXTE CONTESTATION] dans le message utilisateur, contexte pédagogique retiré, génération SQL sautée
+#   sans demande de donnée, ligne de journal [CONTESTATION] sans texte du message ; noms de section du
+#   prompt filtrés en sortie (base_chat_utils.py, nombre de motifs inchangé).
 # D082-1 : Phase A — « gagner » isolé (et win / ganar / ganhar / gewinnen / winnen) exempté si le message
 #   contient un mot de méthode (grille, méthode, calcul, algorithme, score ; équivalents dans les 5 autres
 #   langues) ; phrases toujours prioritaires ; motif « combien … gagner »
