@@ -753,7 +753,10 @@ async def test_i_pedagogical_context_removed_on_contest_kept_otherwise():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("game,msg,phase", [("em", "Ta méthode est nulle", "I"), ("loto", "Ta méthode est nulle", "I"),
+# Lot 1.6.083 (D083-2) : « nulle » n'est plus un mot d'insulte isolé ; « Ta méthode est nulle » est désormais une
+# contestation (bloc injecté, test_lot_1_6_083.py). La sortie I reste vérifiée sur une vraie insulte.
+@pytest.mark.parametrize("game,msg,phase", [("em", "Ta méthode est nulle, connard", "I"),
+                                            ("loto", "Ta méthode est nulle, connard", "I"),
                                             ("em", "Combien je peux gagner avec ta méthode", "A")])
 async def test_i_early_exits_unchanged(game, msg, phase):
     early, ctx, _ = await _prep(game, "fr", msg)

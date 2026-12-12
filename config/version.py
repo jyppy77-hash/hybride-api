@@ -5,6 +5,21 @@ Tous les fichiers du projet DOIVENT importer depuis ce module.
 import os
 from datetime import date
 
+# LOT 1.6.083 — détresse, insultes, aide, empathie (Release 1.6.083 ; audit P1 du 11/12, décisions Jyppy
+# D083-1 à D083-16 du 11/12, variante V2 de la porte A0). Aucun prompt, aucun .po, aucun JS/CSS.
+#   Insultes : mots isolés à collision retirés, phrases de rattrapage FR / ES / PT ; contestation prioritaire
+#   quand tous les mots d'insulte sont des mots de critique (D083-1, D083-2, D083-4).
+#   Détresse : lexique corrigé (exclusions, trous) ; detect_detresse_any (6 langues) avant la phase I ;
+#   message en détresse gardé dans l'historique et hors série d'insultes ; sorties I, C, R, SALUTATION,
+#   OOR, A-L1 / A-L2 neutralisées, aucune grille ; Phase A en L3 dès la détresse (+ phrases FR addiction et
+#   dettes) ; ligne d'aide ajoutée par le code après la réponse du modèle (flux, non-flux, mode strict),
+#   dédoublonnée ; journal [DETRESSE] sans texte du message (D083-3, D083-5 à D083-9, D083-16).
+#   Empathie d'ouverture retirée en tête des réponses à une contestation (tampon de tête V142.F-bis) ;
+#   journal [EMPATHIE_OUVERTURE] sans texte (D083-11, D083-12). VERSION_DATE 2026-12-12 (date du push).
+#   Phase A bis (12/12) : « perdre tout mon argent », aucune sortie fixe en détresse sauf A-L3, bouclier
+#   historique et série des contestations prioritaires (is_priority_contest), pas de Text-to-SQL en détresse
+#   sans demande de donnée, dédoublonnage numéro court / domaine, PT icad.pt, DE « 0800 1 37 27 00 ».
+
 # LOT 1.6.082 — « hungry user » (Release 1.6.082, 10/12/2026 ; audit P1 du 09/12, décisions Jyppy du 09/12
 # 08:31). Aucun .po, aucun JS/CSS, aucun prompt SQL. État complet : phase A (D082-1 à 4 ci-dessous),
 # A bis (bloc (a) sans numéro froid ; interdits non repris ailleurs ; renvois du bloc (a) vers des en-têtes
@@ -564,9 +579,9 @@ from datetime import date
 # V141 A.4 UX Fixes (Release 1.6.029, 13/05/2026) — rappel :
 #   Fix 1 rating popup 3 tiers (low 1-2 obligatoire / mid / high optionnels) sur 7 widgets +
 #   Fix 2 Phase OUT_OF_SCOPE_LOTTERY 25 patterns + cross-sell EM↔Loto + defense-in-depth Phase A.
-APP_VERSION = "1.6.082"
+APP_VERSION = "1.6.083"
 APP_NAME = "LotoIA"
-VERSION_DATE = "2026-12-10"
+VERSION_DATE = "2026-12-12"
 
 # Sitemap lastmod — auto-generated at import time (= deploy time on Cloud Run).
 # Override via DEPLOY_DATE env var in CI/CD if needed.

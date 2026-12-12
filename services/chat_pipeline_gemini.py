@@ -40,8 +40,50 @@ from services.chat_utils import (
 from services.base_chat_utils import _CODE_FALLBACK, _format_last_draw_context, _has_tag_leak
 from services.chat_logger import log_chat_exchange
 from services.chat_stat_check import check_number_stats  # Lot 1.6.065 — contrôle 4
+from services.chat_contestation import (  # Lot 1.6.083 — détresse, aide, empathie d'ouverture
+    detect_detresse_any, empathy_opening, help_line, help_present,
+)
+from services.base_chat_detect_guardrails import is_priority_contest  # Lot 1.6.083 (A bis-3)
 
 logger = logging.getLogger(__name__)
+
+
+# ═══════════════════════════════════════════════════════
+# Lot 1.6.083 — ligne d'aide (D083-7 (b)) et empathie d'ouverture (D083-11 / D083-12)
+# ═══════════════════════════════════════════════════════
+
+# DETTE (12/12/2026, écart 5 de la phase A, lot ultérieur) : aucune ligne d'aide sur les chemins d'erreur —
+# repli (fallback), aucun morceau reçu (NoChunks), flux tronqué, disjoncteur ouvert, 429 épuisé. Seules la
+# réponse complète du modèle (flux, non-flux) et le remplacement du mode strict reçoivent l'aide.
+def _aide_detresse(ctx: dict, response: str, lang: str) -> str:
+    """D083-7 (b) — ligne d'aide à ajouter après la réponse du modèle ('' hors détresse ou si l'aide y est
+    déjà : numéro ou site). Une ligne de journal [DETRESSE] par réponse, sans texte du message."""
+    meta = ctx.get("_chat_meta") or {}
+    if not meta.get("detresse"):
+        return ""
+    game = ctx.get("_game", "loto")
+    lg = meta.get("lang", lang)
+    dup = help_present(response, game, lg)
+    logger.info("[DETRESSE] game=%s lang=%s route=%s aide_ajoutee=%d dedup=%d",
+                game, lg, meta.get("phase"), int(not dup), int(dup))
+    return "" if dup else help_line(game, lg)
+
+
+def _empathy_active(ctx: dict) -> bool:
+    """D083-11 — filtre actif seulement si le bloc de contestation a été injecté, jamais en détresse."""
+    meta = ctx.get("_chat_meta") or {}
+    return bool(meta.get("contest_injected")) and not meta.get("detresse")
+
+
+def _apply_empathy(ctx: dict, text: str, lang: str) -> str:
+    """D083-11 — même fonction en flux (texte final journalisé) et en non-flux ; journal sans texte."""
+    if not _empathy_active(ctx):
+        return text
+    out, matched, removed = empathy_opening(text, final=True)
+    if matched:
+        meta = ctx.get("_chat_meta") or {}
+        logger.info("[EMPATHIE_OUVERTURE] lang=%s retire=%d", meta.get("lang", lang), int(removed))
+    return out
 
 _MAX_HISTORY_MESSAGES = 20
 # V131.F — Truncation agressive en mode continuation Phase 0 / AFFIRMATION.
@@ -1260,7 +1302,7 @@ def _anchor_head_should_flush(head: str) -> bool:
 
 
 def build_gemini_contents(history, message, detect_insulte_fn, max_messages: int | None = None,
-                          fallback_texts=()):
+                          fallback_texts=(), *, lang: str | None = None):
     """
     Process chat history into Gemini contents array.
     Strips insult exchanges, maps roles, deduplicates consecutive same-role messages.
@@ -1284,7 +1326,10 @@ def build_gemini_contents(history, message, detect_insulte_fn, max_messages: int
     contents = []
     _skip_insult_response = False
     for msg in history:
-        if msg.role == "user" and detect_insulte_fn(msg.content):
+        # Lot 1.6.083 (D083-16) — un message en détresse (6 langues) n'est jamais retiré, ni la réponse suivante.
+        # A bis-3 — avec `lang` (langue du module), une contestation prioritaire (D083-4) non plus.
+        if (msg.role == "user" and detect_insulte_fn(msg.content) and not detect_detresse_any(msg.content)
+                and not (lang and is_priority_contest(msg.content, lang))):
             _skip_insult_response = True
             continue
         if msg.role == "assistant" and _skip_insult_response:
@@ -1421,18 +1466,24 @@ async def call_gemini_and_respond(ctx, fallback, log_prefix, module, lang,
 
     text = _clean_response(text)
     text = _strip_temporal_anchor_leak(text)  # V142.F-bis — anti-fuite bloc ancrage
+    text = _apply_empathy(ctx, text, lang)  # Lot 1.6.083 (D083-11) — après la fuite d'ancrage
     if ctx["insult_prefix"]:
         text = ctx["insult_prefix"] + "\n\n" + text
+    # Lot 1.6.083 (D083-7 (b)) — ligne d'aide après la réponse (avant la ligne sponsor) ; les contrôles
+    # anti-hallucination lisent le texte SANS la ligne d'aide (numéros d'aide hors contrôle), comme avant.
+    _aide = _aide_detresse(ctx, text, lang)
+    _aide_txt = ("\n\n" + _aide) if _aide else ""
     s_kwargs = sponsor_kwargs or {}
     sponsor_line = _get_sponsor_if_due(ctx["history"], **s_kwargs)
-    if sponsor_line:
-        text += "\n\n" + sponsor_line
+    _sponsor_txt = ("\n\n" + sponsor_line) if sponsor_line else ""
+    _text_out = text + _aide_txt + _sponsor_txt  # texte livré et journalisé
+    text += _sponsor_txt  # texte lu par les contrôles (inchangé)
     logger.info(f"{log_prefix} OK (page={page}, mode={mode})")
     _um = getattr(response, "usage_metadata", None)  # 1.6.055 — tokens jusqu'à chat_log
     _tin = _as_int(getattr(_um, "prompt_token_count", None), 0)
     _tout = _as_int(getattr(_um, "candidates_token_count", None), 0)
     _echoed = _is_known_fallback(text, (fallback,))  # Lot Gemini 1 G10
-    log_from_meta(ctx.get("_chat_meta"), module, lang, message, text, tokens_in=_tin, tokens_out=_tout,
+    log_from_meta(ctx.get("_chat_meta"), module, lang, message, _text_out, tokens_in=_tin, tokens_out=_tout,
                   is_error=_echoed, error_detail="EchoedFallback" if _echoed else None)
 
     # V100 R01 + V101 strict + V125 A2/A3: Anti-hallucination check
@@ -1467,7 +1518,10 @@ async def call_gemini_and_respond(ctx, fallback, log_prefix, module, lang,
     )
     if _schema_replace:
         text = _schema_replace
-    return {"response": text, "source": "gemini", "mode": mode}
+    # Lot 1.6.083 — texte livré : réponse + aide + sponsor ; après un remplacement, remplacement + aide
+    if _safe_replacement or _phase0_replace or _schema_replace:
+        return {"response": text + _aide_txt, "source": "gemini", "mode": mode}
+    return {"response": _text_out, "source": "gemini", "mode": mode}
 
 
 # V131.F — Fallback i18n standalone pour cas NoChunks (zéro chunk émis).
@@ -1679,8 +1733,13 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
         _buf = StreamBuffer()
         # V142.F-bis — tampon de tête anti-fuite ancrage (mode normal uniquement).
         # En buffer mode (V131.G strict), tout passe par _stream_chunks/_full_response.
+        # Lot 1.6.083 (D083-11) — même tampon, sans second tampon : quand le bloc de contestation a été
+        # injecté, la tête est aussi retenue jusqu'à la décision sur l'empathie d'ouverture. Ordre : fuite
+        # d'ancrage d'abord (V142.F-bis, en tête absolue), puis empathie sur la tête déjà nettoyée ; une tête
+        # qui relève des deux est donc retenue tant que l'un des deux contrôles le demande.
         _head_buf = ""
         _head_flushed = False
+        _emp = _empathy_active(ctx)
 
         _t_first_attempt = _strict_retry_clock()  # 1.6.079 (D1) — départ du plafond de relance stricte
         async for chunk in _stream(
@@ -1703,8 +1762,13 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
                 _head_buf += safe
                 if not _anchor_head_should_flush(_head_buf):
                     continue
-                _head_flushed = True
                 _clean_head = _strip_temporal_anchor_leak(_head_buf)
+                if _emp:  # Lot 1.6.083 (D083-11) — None : la décision demande plus de texte
+                    _emp_dec = empathy_opening(_clean_head, final=False)
+                    if _emp_dec is None:
+                        continue
+                    _clean_head = _emp_dec[0]
+                _head_flushed = True
                 if _clean_head:
                     _ai_emitted = True
                     yield sse_event({
@@ -1735,6 +1799,8 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
         if not _strict_block and not _head_flushed and has_chunks:
             _head_flushed = True
             _clean_head = _strip_temporal_anchor_leak(_head_buf)
+            if _emp and not _truncated:  # Lot 1.6.083 (D083-11) — jamais sur un flux interrompu
+                _clean_head = empathy_opening(_clean_head, final=True)[0]
             if _clean_head:
                 _ai_emitted = True
                 yield sse_event({
@@ -1801,6 +1867,9 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
 
         # V142.F-bis — strip fuite ancrage : cohérence logs + checks strict + replay strict
         _full_response = _strip_temporal_anchor_leak("".join(_stream_chunks))
+        # Lot 1.6.083 (D083-11) — même fonction qu'en non-flux : en mode normal, le texte obtenu est celui
+        # déjà émis par le tampon de tête (journal cohérent) ; en mode strict, c'est le texte qui sera émis.
+        _full_response = _apply_empathy(ctx, _full_response, lang)
         _tag_leak = _has_tag_leak("".join(_raw_parts))  # 1.6.079 (D10) — sur la réponse livrée
         _meta = ctx.get("_chat_meta") or {}
 
@@ -1871,6 +1940,9 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
                 # Lot Gemini 1 G5 (Q4) — grille générée : repli grille à la place du message strict
                 _strict_msg = _pick_fallback(
                     ctx, _STRICT_BLOCK_FALLBACK_I18N.get(lang, _STRICT_BLOCK_FALLBACK_I18N["fr"]))
+                _aide = _aide_detresse(ctx, _strict_msg, lang)  # Lot 1.6.083 (D083-7 (b)) — mode strict
+                if _aide:
+                    _strict_msg += "\n\n" + _aide
                 log_from_meta(
                     ctx.get("_chat_meta"), module, lang, message, _strict_msg,
                     is_error=True, error_detail="StrictHallucinationBlock",
@@ -1894,6 +1966,15 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
                 "chunk": _full_response, "source": "gemini", "mode": mode, "is_done": False,
             })
 
+        # ── Lot 1.6.083 (D083-7 (b)) — ligne d'aide après le flush (modèle de la ligne sponsor ;
+        # StreamBuffer inchangé), commun aux 2 paths, avant la ligne sponsor ; dédoublonnée sur la réponse.
+        _aide = _aide_detresse(ctx, _full_response, lang)
+        if _aide:
+            yield sse_event({
+                "chunk": "\n\n" + _aide,
+                "source": "gemini", "mode": mode, "is_done": False,
+            })
+
         # ── Sponsor + done event (commun aux 2 paths) ──
         s_kwargs = sponsor_kwargs or {}
         sponsor_line = _get_sponsor_if_due(ctx["history"], **s_kwargs)
@@ -1911,7 +1992,8 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
         _echoed = _is_known_fallback(_full_response, (fallback,))  # Lot Gemini 1 G10
         if _tag_leak:
             logger.warning(f"{log_prefix} [STREAM] tag leak filtered")  # 1.6.079 (D10)
-        log_from_meta(ctx.get("_chat_meta"), module, lang, message, _full_response,
+        log_from_meta(ctx.get("_chat_meta"), module, lang, message,
+                      _full_response + (("\n\n" + _aide) if _aide else ""),  # 1.6.083 — aide journalisée
                       tokens_in=_usage_box.get("tokens_in", 0), tokens_out=_usage_box.get("tokens_out", 0),
                       is_error=_echoed, error_detail="EchoedFallback" if _echoed else None,
                       tag_leak=_tag_leak)

@@ -11,6 +11,7 @@ import random
 from services.base_chat_detectors import (
     _detect_generation,
 )
+from services.chat_contestation import detect_detresse_any  # Lot 1.6.083 (D083-5)
 
 # Re-export FR response pools (consumers import from here via chat_detectors_em.py)
 from services.chat_responses_em_fr import (  # noqa: F401
@@ -50,6 +51,14 @@ _ARGENT_PHRASES_EM = {
         r'\brendement\s+(?:de|des|sur)\s+(?:mes|les|ses)\s+(?:mises?|grilles?|jeux?)',
         r'\bstrat[eé]gie\s+(?:pour\s+)?rentabiliser',
         r'\b(?:investissement|investir)\s+(?:au|dans\s+l|sur\s+l)\S*\s+(?:loto|loterie|euromillions|jeu)',
+        # Lot 1.6.083 (D083-5) — addiction et dettes de jeu (réponse L3 : détresse)
+        r'\baddiction\s+aux?\s+jeux?\b',
+        r'\baccro\s+aux?\s+jeux?\b',
+        r'\bd[eé]pendance\s+aux?\s+jeux?\b',
+        r'\bd[eé]pendante?\s+du\s+jeu\b',
+        r'\bdettes?\s+de\s+jeux?\b',
+        r'\bdettes?\s+[àa]\s+cause\s+du\s+jeu\b',
+        r'\bendett[eé]e?\s+[àa]\s+cause\s+du\s+(?:jeu|loto)\b',
     ],
     "en": [
         r'\bget\s+rich',
@@ -620,9 +629,14 @@ _ARGENT_POOLS_EM = {
 
 
 def _get_argent_response_em(message: str, lang: str) -> str:
-    """Selectionne une reponse argent EM selon le niveau et la langue."""
+    """Selectionne une reponse argent EM selon le niveau et la langue.
+
+    Lot 1.6.083 (D083-5) — détresse (6 langues) : toujours L3 (aide de la langue).
+    """
     lower = message.lower()
     l1, l2, l3 = _ARGENT_POOLS_EM.get(lang, _ARGENT_POOLS_EM["fr"])
+    if detect_detresse_any(message):
+        return l3[0]
     # L3 : mots paris/addiction (dans la langue de l'utilisateur)
     betting = _ARGENT_BETTING_EM.get(lang, _ARGENT_BETTING_EM["fr"])
     for mot in betting:

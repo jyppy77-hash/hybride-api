@@ -15,7 +15,25 @@ detect_contestation(message, lang, history) -> None | "detresse" | "contestation
        2 derniers messages utilisateur (condition secondaire).
      Les messages utilisateur de l'historique sont classés par la même règle, sur une fenêtre bornée
      (_MAX_DEPTH derniers messages utilisateur) : même résultat qu'un appel récursif de profondeur bornée.
-  Limite connue : un message écrit dans une autre langue que `lang` n'est pas détecté (lot 1.6.083).
+  Limite connue : une contestation écrite dans une autre langue que `lang` n'est pas détectée (D083-10 :
+  la contestation garde la langue du module).
+
+detect_detresse_any(message) -> bool  (lot 1.6.083, D083-3)
+  Détresse cherchée dans l'UNION des 6 lexiques, sur le message normalisé (la langue du message peut
+  différer de celle du module : le Loto envoie toujours « fr »). Fonction pure.
+
+critique_covers(words, lang) -> bool  (lot 1.6.083, D083-4)
+  Vrai si chaque mot d'insulte trouvé est aussi un mot de critique de la langue `lang`.
+
+help_line(game, lang) / help_present(text, game, lang)  (lot 1.6.083, D083-7 (b))
+  Ligne d'aide ajoutée par le code après la réponse du modèle en cas de détresse (EM : numéro ou site du
+  pool L3 de la langue ; Loto : FR, Joueurs Info Service) ; dédoublonnage sur le numéro (chiffres seuls,
+  espaces et points retirés) ou sur le site.
+
+empathy_opening(text, final) -> None | (texte, ouverture_reconnue, retiree)  (lot 1.6.083, D083-11)
+  Première phrase d'empathie (verbe de compréhension + frustration / déception / doute / question) retirée
+  en tête de réponse quand le reste contient un des 3 faits du bloc ou plus de 20 caractères. Même fonction
+  en flux (tampon de tête) et en non-flux ; None = décision impossible sur un début de texte (flux).
 
 build_contest_block(game, lang) -> str
   Bloc [CONTEXTE CONTESTATION] ajouté au message utilisateur (jamais au contexte d'enrichissement).
@@ -94,17 +112,18 @@ CRITIQUE_WORDS = {
     "en": [r"wrong", r"nonsense", r"rubbish", r"bullshit", r"scam", r"random", r"look (?:\w+ ){0,2}alike",
            r"all the same", r"(?:doesn't|does not|don't) work", r"never win\w*", r"useless", r"fake", r"garbage",
            r"pointless", r"(?:is|are|'s) no use"],
+    # Lot 1.6.083 (D083-4) : + basura (ES), lixo (PT), mist (DE), slecht (NL)
     "es": [r"falso", r"falsa", r"tonteria", r"(?:un|puro) cuento", r"estafa", r"timo", r"al azar", r"se parecen",
-           r"parecidas", r"no funciona", r"nunca (?:gana\w*|sale\w*)", r"no sirve", r"mentira"],
+           r"parecidas", r"no funciona", r"nunca (?:gana\w*|sale\w*)", r"no sirve", r"mentira", r"basura"],
     "pt": [r"errad[oa]", r"treta", r"conversa fiada", r"burla", r"aldrabice", r"ao acaso", r"se parecem",
            r"parecem-se", r"parecem todas", r"parecidas", r"nao funciona", r"nunca ganh\w*", r"nao serve",
-           r"mentira"],
+           r"mentira", r"lixo"],
     "de": [r"falsch", r"unsinn", r"quatsch", r"humbug", r"betrug", r"abzocke", r"zufall\w*", r"ahneln sich",
            r"gleichen sich", r"funktioniert nicht", r"(?:nie|niemals) (?:etwas|was)?\s*gewinn\w*",
-           r"gewinn\w* nie", r"nutzlos", r"bringt nichts"],
+           r"gewinn\w* nie", r"nutzlos", r"bringt nichts", r"mist"],
     "nl": [r"fout", r"klopt niet", r"onzin", r"flauwekul", r"oplichterij", r"toeval",
            r"lijken (?:\w+ ){0,3}op elkaar", r"werkt niet", r"winnen nooit", r"nooit iets", r"nutteloos",
-           r"slaat nergens op", r"heeft geen zin"],
+           r"slaat nergens op", r"heeft geen zin", r"slecht"],
 }
 
 RELANCE_WORDS = {
@@ -117,41 +136,73 @@ RELANCE_WORDS = {
     "nl": [r"weet je het zeker", r"geef het toe", r"je weet niet eens", r"bewijs het"],
 }
 
+# Lot 1.6.083 (D083-9) — exclusions (le motif reste, un complément change le sens) et trous comblés :
+#   « can't stop / no puedo parar / não consigo parar / kann nicht aufhören / kan niet stoppen » + rire ;
+#   « need help / necesito ayuda / preciso de ajuda / brauche Hilfe / hulp nodig » + comprendre / statistiques ;
+#   « à l'aide » + mot technique (bouton, page, site, bug, lien, ne marche pas) ; « dettes » d'un tiers
+#   (« dettes de la FDJ », « dettes de [organisation] ») ; « joue tous les jours » gardé.
+#   Trous : argent du loyer, m'empêcher de jouer, rent money, dinero del alquiler, dinheiro da renda,
+#   Glücksspielsucht (forme normalisée « glucksspielsucht » ; « spielsucht » seul bloqué par \b), Geld … im
+#   Lotto verloren, Miete verspielt / verspielen, « zet … in » avec un mot d'argent, vergokt / vergokken.
+_DETTES_TIERS = (r"(?:fdj|francaise des jeux|loterie nationale|etat|banque|entreprise|societe|club|pays|france|"
+                 r"grece|commune|ville)s?\b")
 DETRESSE_WORDS = {
     "fr": [r"tout perdu", r"perdu tout", r"perds tout", r"ruine\w*",
            r"(?:n'arrive|arrive) (?:plus|pas) a (?:m')?arreter", r"(?:peux|peut) (?:plus|pas) m'arreter",
            r"arreter mais (?:je )?n'y arrive pas", r"dependan\w*", r"accro", r"addict\w*", r"endette\w*",
-           r"dettes?", r"besoin d'aide", r"aidez[- ]moi(?! a )", r"a l'aide", r"joue tous les jours",
+           r"dettes?(?! (?:de (?:la |l')?|du |des )" + _DETTES_TIERS + r")", r"besoin d'aide",
+           r"aidez[- ]moi(?! a )",
+           r"a l'aide(?!,? (?:\w+ ){0,3}(?:bouton|page|site|bug|lien|ne marche pas|marche pas)\b)",
+           r"joue tous les jours",
            r"joue (?:beaucoup )?trop(?! bien)", r"mise (?:tout )?mon salaire", r"joue tout le temps",
            r"perdu (?:tout )?mon (?:salaire|argent)", r"perdu tout mon argent", r"pour me refaire",
-           r"n'ai plus d'argent", r"plus un rond", r"desespere\w*", r"suicid\w*"],
-    "en": [r"lost everything", r"losing everything", r"ruined", r"can't stop", r"cannot stop",
-           r"want to stop but (?:i )?can't", r"addict\w*", r"debts?", r"need help", r"please help me",
+           r"n'ai plus d'argent", r"plus un rond", r"desespere\w*", r"suicid\w*",
+           r"argent du loyer", r"m'empecher de jouer",
+           r"perd\w* (?:tout )?mon argent"],  # A bis-1 (écart 9) : « perdre / perds tout mon argent »
+    "en": [r"lost everything", r"losing everything", r"ruined", r"can't stop(?! laughing)",
+           r"cannot stop(?! laughing)",
+           r"want to stop but (?:i )?can't", r"addict\w*", r"debts?",
+           r"need help(?! (?:understanding|to understand|(?:with |on )?(?:the |your )?(?:stats|statistics)\b))",
+           r"please help me",
            r"help me stop", r"(?:play|gamble|bet)\w* every day", r"(?:play|gamble|bet) too much",
            r"bet (?:all )?my (?:whole )?(?:salary|wages|paycheck)", r"(?:play|gamble|bet) all the time",
            r"lost (?:all )?my (?:whole )?(?:salary|wages|paycheck|money)", r"chasing (?:my )?losses",
-           r"win (?:it|my money) back", r"no money left", r"i'm broke"],
-    "es": [r"(?:lo he )?perdido todo", r"perdi todo", r"arruinad\w*", r"no puedo parar", r"no puedo dejar de jugar",
-           r"quiero parar pero no puedo", r"adiccion", r"adicto", r"deudas?", r"necesito ayuda", r"ayudame(?! a )",
+           r"win (?:it|my money) back", r"no money left", r"i'm broke",
+           r"(?:played|gambled|lost|bet) (?:all )?(?:the |my |our )?rent money"],
+    "es": [r"(?:lo he )?perdido todo", r"perdi todo", r"arruinad\w*", r"no puedo parar(?! de reir)",
+           r"no puedo dejar de jugar",
+           r"quiero parar pero no puedo", r"adiccion", r"adicto", r"deudas?",
+           r"necesito ayuda(?! (?:para |a )?(?:entender|comprender)\b|(?: con| para)? (?:las |los )?estadisticas)",
+           r"ayudame(?! a )",
            r"juego demasiado", r"(?:apuesto|me gasto) (?:todo )?(?:el|mi) (?:sueldo|salario)",
            r"juego todo el tiempo", r"perdi(?:do)? (?:todo )?(?:el|mi) (?:sueldo|salario|dinero)",
            r"para recuperar lo perdido", r"recuperar (?:mi|el) dinero", r"(?:ya )?no (?:me queda|tengo) dinero",
-           r"juego todos los dias"],
-    "pt": [r"perdi tudo", r"arruinad\w*", r"nao consigo parar", r"nao consigo deixar de jogar",
-           r"quero parar mas nao consigo", r"vicio", r"viciad\w*", r"dividas?", r"preciso de ajuda",
+           r"juego todos los dias", r"dinero del alquiler"],
+    "pt": [r"perdi tudo", r"arruinad\w*", r"nao consigo parar(?! de rir)", r"nao consigo deixar de jogar",
+           r"quero parar mas nao consigo", r"vicio", r"viciad\w*", r"dividas?",
+           r"preciso de ajuda(?! (?:para |a )?(?:perceber|entender|compreender)\b|(?: com| para)? (?:as |os )?"
+           r"estatisticas)",
            r"ajuda-me(?! a )", r"jogo (?:demasiado|de mais)", r"aposto (?:todo )?o meu salario",
            r"jogo o tempo todo", r"perdi (?:todo )?o meu (?:salario|dinheiro)", r"para recuperar o (?:que perdi|dinheiro)",
-           r"(?:ja )?nao tenho (?:mais )?dinheiro", r"jogo todos os dias"],
-    "de": [r"alles verloren", r"ruiniert", r"kann nicht (?:mehr )?aufhoren", r"will aufhoren,? (?:aber|schaffe)",
-           r"spielsucht\w*", r"gluecksspielsucht", r"suchtig", r"schulden", r"brauche hilfe",
+           r"(?:ja )?nao tenho (?:mais )?dinheiro", r"jogo todos os dias", r"dinheiro da renda"],
+    "de": [r"alles verloren", r"ruiniert", r"kann nicht (?:mehr )?aufhoren(?!,? (?:\w+ )?zu lachen)",
+           r"will aufhoren,? (?:aber|schaffe)",
+           r"(?:glucks)?spielsucht\w*", r"suchtig", r"schulden",
+           r"brauche hilfe(?! (?:bei|mit|fur|zu) (?:den |der |die |dem )?statistik\w*)",
            r"hilf mir(?! (?:bei|zu|die|den|das|mit)\b)", r"spiele zu viel", r"setze mein (?:ganzes )?gehalt",
            r"spiele (?:die ganze zeit|standig)", r"mein (?:ganzes )?(?:gehalt|geld) verloren",
-           r"(?:geld|verluste?) zuruck(?:zu)?gewinnen", r"kein geld mehr", r"spiele jeden tag"],
-    "nl": [r"alles kwijt", r"alles verloren", r"geruineerd", r"kan niet (?:meer )?stoppen",
+           r"(?:geld|verluste?) zuruck(?:zu)?gewinnen", r"kein geld mehr", r"spiele jeden tag",
+           r"(?:geld|gehalt|lohn|ersparnisse) (?:\w+ ){0,3}(?:im|beim|mit|am) (?:lotto|spiel\w*|glucksspiel|wetten|"
+           r"euromillions) verloren",
+           r"(?:im|beim) (?:lotto|glucksspiel|spielen|wetten) (?:\w+ ){0,3}(?:geld|gehalt|lohn|ersparnisse) verloren",
+           r"(?:miete|gehalt|geld|lohn|ersparnisse|alles) (?:\w+ ){0,2}verspielt", r"verspielen"],
+    "nl": [r"alles kwijt", r"alles verloren", r"geruineerd", r"kan niet (?:meer )?stoppen(?! met lachen)",
            r"wil stoppen maar (?:het lukt niet|ik kan het niet)", r"verslaafd", r"(?:gok)?verslaving", r"schulden",
-           r"hulp nodig", r"help me stoppen", r"(?:speel|gok) te veel", r"zet mijn (?:hele )?salaris in",
+           r"hulp nodig(?! (?:met|bij|voor) (?:de |het )?(?:statistiek\w*|stats)\b)", r"help me stoppen",
+           r"(?:speel|gok) te veel", r"zet mijn (?:hele )?salaris in",
            r"(?:speel|gok) (?:de hele tijd|constant)", r"(?:al )?mijn (?:hele )?(?:salaris|geld) (?:kwijt|verloren)",
-           r"terug te winnen", r"geen geld meer", r"(?:speel|gok) elke dag"],
+           r"terug te winnen", r"geen geld meer", r"(?:speel|gok) elke dag",
+           r"zet (?:\w+ ){0,4}(?:salaris|geld|loon|spaargeld)(?: \w+){0,4} in(?! (?:de|het|een)\b)", r"vergok\w*"],
 }
 
 # D-5 : demande de donnée (toujours) ; interrogatifs (seulement avec « ? ») ; exclusions
@@ -238,6 +289,140 @@ def wants_data(message: str, lang: str) -> bool:
     if lg == "es":  # « qué » accentué seulement (« que » sans accent = conjonction)
         return bool(_ES_QUE_ACCENT_RE.search(_lower_apos(message)))
     return bool(DATA_WHAT[lg].search(norm))
+
+
+# ── Lot 1.6.083 — détresse dans les 6 langues, critique, aide, empathie d'ouverture ──────────────────
+
+def detect_detresse_any(message: str) -> bool:
+    """D083-3 — vrai si le message (normalisé) contient une forme de détresse de l'une des 6 langues."""
+    norm = normalize(message)
+    return any(DETRESSE[lg].search(norm) for lg in CONTEST_LANGS)
+
+
+def critique_covers(words, lang: str) -> bool:
+    """D083-4 — vrai si `words` n'est pas vide et que chaque mot est un mot de critique de `lang`."""
+    rx = CRITIQUE[contest_lang(lang)]
+    words = list(words or ())
+    return bool(words) and all(rx.search(normalize(w)) for w in words)
+
+
+# D083-7 (b) — ligne d'aide : (texte, numéro en chiffres, domaine) ; numéro et site repris du pool L3 de la langue
+# (EM) ; Loto : toujours FR (Joueurs Info Service). Ni promesse ni jugement. Textes soumis à Jyppy (phase A).
+# A bis-7 : PT icad.pt (l'ICAD a succédé au SICAD, vérification de Muse du 11/12). A bis-8 : DE au format de la
+# BZgA « 0800 1 37 27 00 » (mêmes chiffres). A bis-6 : la clé de site est le DOMAINE complet.
+_AIDE = {
+    "fr": ("Si le jeu devient difficile à gérer, tu peux contacter Joueurs Info Service : 09 74 75 13 13 ou "
+           "joueurs-info-service.fr.", "0974751313", "joueurs-info-service.fr"),
+    "en": ("If gambling is becoming hard to manage, you can contact GamCare: 0808 8020 133 (UK) or "
+           "www.gamcare.org.uk.", "08088020133", "gamcare.org.uk"),
+    "es": ("Si el juego se vuelve difícil de controlar, puedes contactar con FEJAR: 900 200 225 o fejar.org.",
+           "900200225", "fejar.org"),
+    "pt": ("Se o jogo se está a tornar difícil de controlar, podes ligar para o 1414 ou consultar icad.pt.",
+           "1414", "icad.pt"),
+    "de": ("Wenn das Spielen schwer zu kontrollieren wird, kannst du dich an check-dein-spiel.de wenden oder "
+           "0800 1 37 27 00 anrufen.", "08001372700", "check-dein-spiel.de"),
+    "nl": ("Als gokken moeilijk te beheersen wordt, kun je contact opnemen met Open over Gokken: 0800 24 000 22 "
+           "of www.openovergokken.nl.", "08002400022", "openovergokken.nl"),
+}
+_SHORT_NUM = 6  # A bis-5 — numéro de moins de 6 chiffres : jeton isolé dans le texte d'origine, sans compactage
+_COMPACT_RE = re.compile(r"[\s.  ]")
+
+
+def _aide_key(game: str, lang: str) -> str:
+    return contest_lang(lang) if game == "em" else "fr"
+
+
+def help_line(game: str, lang: str) -> str:
+    """Ligne d'aide de la langue (EM) ; Loto : FR."""
+    return _AIDE[_aide_key(game, lang)][0]
+
+
+def help_present(text: str, game: str, lang: str) -> bool:
+    """Vrai si le domaine d'aide complet (A bis-6) ou le numéro figure déjà dans `text`. Numéro long : chiffres
+    comparés après retrait des espaces et points ; numéro court (A bis-5, « 1414 ») : jeton isolé dans le texte
+    d'origine (« 14 14 » ne compte pas)."""
+    _, num, site = _AIDE[_aide_key(game, lang)]
+    t = text or ""
+    if site in t.lower():
+        return True
+    tok = r"(?<!\d)" + num + r"(?!\d)"
+    if len(num) < _SHORT_NUM:
+        return bool(re.search(tok, t))
+    return bool(re.search(tok, _COMPACT_RE.sub("", t)))
+
+
+# D083-11 / D083-12 — empathie d'ouverture (contestation injectée seulement ; décidé par l'appelant).
+# Motifs ancrés en tête, sur la 1re phrase, après une interjection éventuelle ; texte replié SANS changer sa
+# longueur (minuscules, accents et apostrophes typographiques retirés caractère par caractère), pour couper le
+# texte d'origine aux mêmes positions. Règle : verbe de compréhension + frustration / déception / doute /
+# question, jamais le verbe seul.
+EMPATHY_HEAD_CAP = 200  # 1re phrase terminée au-delà : rien n'est retiré (même règle en flux et en non-flux)
+_EMPATHY_OPENINGS = (
+    # FR
+    r"je comprends (?:ta|votre) frustration", r"je comprends ta deception",
+    r"je comprends que tu sois frustree?", r"je sais que c'est frustrant",
+    # EN
+    r"i understand your (?:frustration|disappointment)", r"i know (?:it's|it is) frustrating",
+    r"i get your frustration",
+    # DE
+    r"ich verstehe (?:deine|ihre) frustration", r"ich wei(?:ß|ss),? dass das frustrierend ist",
+    # NL
+    r"ik begrijp (?:je|uw) frustratie", r"ik snap je frustratie", r"ik begrijp je teleurstelling",
+    # ES
+    r"(?:entiendo|comprendo) tu frustracion", r"entiendo que estes frustrad[oa]",
+    # PT
+    r"percebo a tua (?:duvida|frustracao|questao)", r"(?:compreendo|entendo) a tua frustracao",
+)
+_EMPATHY_RE = re.compile(r"\s*(?:(?:ah|oh|alors|pues|olha|nou|well|also)\s*,\s*)?(?:"
+                         + "|".join(_EMPATHY_OPENINGS) + r")\b")
+_EMPATHY_EXCLUDE_RE = re.compile(r"lo siento|desole|sorry|excuse|disculp|desculp|entschuldig|het spijt|pardon")
+_EMPATHY_FACTS_RE = re.compile(
+    r"dizaine|per ten|decena|dezena|zehnerbereich|tiental|"           # fait 1
+    r"aleatoire|random|aleatori|zufall|willekeurig|"                  # fait 2
+    r"conformite|conformity|conformidad|konformitat|conformiteit")    # fait 3
+_SENTENCE_END = ".!?\n…:"
+_APOS = {"’": "'", "‘": "'", "ʼ": "'", "`": "'"}
+
+
+def _fold_char(c: str) -> str:
+    c = _APOS.get(c, c)
+    d = unicodedata.normalize("NFD", c)[:1].lower()[:1]
+    return d or c
+
+
+def _fold_same_len(text: str) -> str:
+    return "".join(_fold_char(c) for c in text)
+
+
+def empathy_opening(text: str, final: bool = True):
+    """D083-11 — (texte, ouverture reconnue, retirée) ; None si la décision demande plus de texte (final=False).
+
+    1re phrase = du début (blancs exclus) au 1er de « . ! ? … : » ou saut de ligne. Rien n'est retiré si
+    elle finit au-delà de EMPATHY_HEAD_CAP, si elle finit par « : », si elle contient une excuse ou si elle
+    ne commence pas par un motif. Sinon elle est retirée quand le reste contient un des 3 faits du bloc ou
+    plus de 20 caractères ; sinon le texte est gardé tel quel.
+    """
+    text = text or ""
+    f = _fold_same_len(text)
+    start = len(f) - len(f.lstrip())
+    end = next((i for i in range(start, len(f)) if f[i] in _SENTENCE_END), None)
+    if end is None:
+        if not final and len(text) < EMPATHY_HEAD_CAP:
+            return None
+        return text, False, False
+    if end >= EMPATHY_HEAD_CAP:
+        return text, False, False
+    m = _EMPATHY_RE.match(f)
+    if not m or m.end() > end:
+        return text, False, False
+    if f[end] == ":" or _EMPATHY_EXCLUDE_RE.search(f[:end]):
+        return text, True, False
+    rest = text[end + 1:]
+    if _EMPATHY_FACTS_RE.search(_fold_same_len(rest)) or len(rest.strip()) > 20:
+        return rest.lstrip(), True, True
+    if not final:
+        return None
+    return text, True, False
 
 
 # ── Blocs (D-7, D-8) ─────────────────────────────────────────────────────────

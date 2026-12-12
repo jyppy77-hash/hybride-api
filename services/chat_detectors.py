@@ -10,6 +10,8 @@ import re
 import random
 import logging
 
+from services.chat_contestation import detect_detresse_any  # Lot 1.6.083 (D083-5)
+
 logger = logging.getLogger(__name__)
 
 # Re-export ALL shared functions and constants (consumers import from here)
@@ -373,6 +375,14 @@ _ARGENT_PHRASES = {
         r'\bplacement\s+(?:au\s+)?(?:loto|jeu|loterie)',
         r'\b(?:investissement|investir)\s+(?:au|dans\s+le|sur\s+le)\s+(?:loto|jeu|loterie)',
         r'\bstrat[eé]gie\s+(?:pour\s+)?rentabiliser',
+        # Lot 1.6.083 (D083-5) — addiction et dettes de jeu (réponse L3 : détresse)
+        r'\baddiction\s+aux?\s+jeux?\b',
+        r'\baccro\s+aux?\s+jeux?\b',
+        r'\bd[eé]pendance\s+aux?\s+jeux?\b',
+        r'\bd[eé]pendante?\s+du\s+jeu\b',
+        r'\bdettes?\s+de\s+jeux?\b',
+        r'\bdettes?\s+[àa]\s+cause\s+du\s+jeu\b',
+        r'\bendett[eé]e?\s+[àa]\s+cause\s+du\s+(?:jeu|loto)\b',
     ],
     "en": [
         r'\bget\s+rich',
@@ -1019,7 +1029,10 @@ def _get_argent_response(message: str, lang: str = "fr") -> str:
 
     Responses are always in French (Loto = FDJ France market).
     The lang parameter is used only for detection pattern selection.
+    Lot 1.6.083 (D083-5, D083-6) — détresse (6 langues) : toujours L3 (Joueurs Info Service).
     """
+    if detect_detresse_any(message):
+        return _ARGENT_L3[0]
     lower = message.lower()
     betting = _ARGENT_BETTING.get(lang, _ARGENT_BETTING["fr"])
     for mot in betting:

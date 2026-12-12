@@ -45,6 +45,10 @@ from services.stats_analysis import should_inject_pedagogical_context, PEDAGOGIC
 from services.chat_contestation import (  # Lot 1.6.082 bis (variante B)
     build_contest_block, contest_lang, detect_contestation, wants_data,
 )
+from services.chat_contestation import (  # Lot 1.6.083 — détresse 6 langues, aide
+    detect_detresse_any, help_present,
+)
+from services.base_chat_detect_guardrails import is_priority_contest  # Lot 1.6.083 (D083-4, A bis-3)
 from services.decay_state import get_decay_state
 from config.engine import STRICT_HALLUCINATION_BLOCK_ENABLED  # V131.G
 from config.engine import STRICT_STAT_CHECK_ENABLED  # Lot 1.6.065 — contrôle 4
@@ -1181,6 +1185,13 @@ async def _prepare_chat_context_base(
     _contest = detect_contestation(message, _contest_lang, history)
     _contest_active = _contest in ("contestation", "relance")
     _contest_sql_skipped = False
+    # ── Lot 1.6.083 (D083-3) — détresse cherchée dans les 6 langues (la langue du message peut différer de
+    # celle du module : le Loto envoie « fr »), calculée AVANT la phase I. Si vraie (D083-7 (d), D083-8) : ni
+    # phase I ni préfixe de réplique, ni sorties C, R, SALUTATION, OOR, A-L1 / A-L2 (A-L3, qui contient
+    # l'aide, reste une sortie fixe), ni génération de grille ; le message va au modèle et le code ajoute la
+    # ligne d'aide après sa réponse (chat_pipeline_gemini). Journal [DETRESSE] sans texte du message.
+    _detresse = detect_detresse_any(message)
+    _detresse_sql_skipped = False  # A bis-4
 
     # ── Contexte pédagogique ── (082 bis : retiré pour une contestation ou une relance)
     if not _contest_active and should_inject_pedagogical_context(message):
@@ -1194,22 +1205,38 @@ async def _prepare_chat_context_base(
     # via `# noqa: F841` post V131.A/D — cleanup signature publique = Sprint B).
     gem_api_key = os.environ.get("GEM_API_KEY") or os.environ.get("GEMINI_API_KEY")
 
+    # A bis-3 — lang : langue du module (contest_lang), pour garder les contestations prioritaires de l'historique
     contents, history = build_gemini_contents(
-        history, message, cfg["detect_insulte"], fallback_texts=(_fallback,))
+        history, message, cfg["detect_insulte"], fallback_texts=(_fallback,), lang=_contest_lang)
 
     def _meta(**extra):
         # 1.6.077 — traffic_source : étiquette non identifiante posée par la route (jamais l'IP)
-        return {"phase": _phase, "t0": _t0, "lang": lang, "traffic_source": traffic_source, **extra}
+        # 1.6.083 — detresse : non persisté (log_from_meta ne lit pas cette clé)
+        return {"phase": _phase, "t0": _t0, "lang": lang, "traffic_source": traffic_source,
+                "detresse": _detresse, **extra}
 
     def _early(response, source, **extra_meta):
+        if _detresse:  # Lot 1.6.083 — sortie fixe en détresse (A-L3 en pratique) : aucune ligne ajoutée
+            logger.info(
+                "[DETRESSE] game=%s lang=%s route=%s aide_ajoutee=0 dedup=%d",
+                cfg.get("game", "loto"), lang, _phase,
+                int(help_present(response, cfg.get("game", "loto"), lang)),
+            )
         return {"response": response, "source": source, "mode": mode,
                 "_chat_meta": _meta(**extra_meta)}, None
 
     # ── Phase I : Détection d'insultes / agressivité ──
+    # Lot 1.6.083 — D083-3 : pas de phase I en détresse. D083-4 : la contestation passe en priorité quand
+    # TOUS les mots d'insulte du message sont aussi des mots de critique (aucune menace, aucune phrase
+    # insultante) et que detect_contestation vaut « contestation » : pas de phase I, bloc injecté.
+    # A bis-3 : une seule fonction (is_priority_contest), la même que pour l'historique et la série.
     _insult_prefix = ""
-    _insult_type = cfg["detect_insulte"](message)
+    _insult_type = None if _detresse else cfg["detect_insulte"](message)
+    if _insult_type == "directe" and is_priority_contest(message, _contest_lang):
+        _insult_type = None
+        logger.info(f"{_lp} Lot 1.6.083 : contestation prioritaire (mots d'insulte = mots de critique)")
     if _insult_type:
-        _insult_streak = cfg["count_insult_streak"](history)
+        _insult_streak = cfg["count_insult_streak"](history, lang=_contest_lang)
         _has_question = (
             '?' in message
             or bool(re.search(r'\b\d{1,2}\b', message))
@@ -1227,8 +1254,8 @@ async def _prepare_chat_context_base(
             logger.info(f"{_lp} Insulte detectee (type={_insult_type}, streak={_insult_streak})")
             return _early(_insult_resp, "hybride_insult")
 
-    # ── Phase C : Détection de compliments ──
-    if not _insult_prefix:
+    # ── Phase C : Détection de compliments ── (1.6.083 : neutralisée en détresse)
+    if not _insult_prefix and not _detresse:
         _compliment_type = cfg["detect_compliment"](message)
         if _compliment_type:
             _has_question_c = (
@@ -1245,14 +1272,14 @@ async def _prepare_chat_context_base(
             else:
                 logger.info(f"{_lp} Compliment + question (type={_compliment_type}), passage au flow normal")
 
-    # ── Phase R : Détection intention de noter le site ──
-    if cfg["detect_site_rating"](message):
+    # ── Phase R : Détection intention de noter le site ── (1.6.083 : neutralisée en détresse)
+    if not _detresse and cfg["detect_site_rating"](message):
         _phase = "R"
         logger.info(f"{_lp} Site rating intent detected (lang={lang})")
         return _early(cfg["get_site_rating_response"](lang), "hybride_rating_invite")
 
-    # ── Phase SALUTATION : Salutation initiale sans historique ──
-    if not history or len(history) <= 1:
+    # ── Phase SALUTATION : Salutation initiale sans historique ── (1.6.083 : neutralisée en détresse)
+    if not _detresse and (not history or len(history) <= 1):
         if cfg["detect_salutation"](message):
             _phase = "SALUTATION"
             _sal_resp = cfg["get_salutation_response"](cfg["salutation_game"], lang)
@@ -1267,8 +1294,13 @@ async def _prepare_chat_context_base(
     # Lot 1.6.065 D1 — « encore une grille », « une autre »… après un tour de génération :
     # Phase G avec le mode, le nombre de grilles et les contraintes de la demande d'origine
     # (un mode ou un nombre explicites dans le message courant priment).
+    # Lot 1.6.083 (D083-8) — détresse : aucune grille générée (le message va au modèle, puis la ligne d'aide).
     _gen_source = message if cfg["detect_generation"](message) else None
-    if _gen_source is None:
+    if _detresse:
+        if _gen_source is not None:
+            logger.info(f"{_lp} Lot 1.6.083 : detresse, generation de grille non lancee")
+        _gen_source = None
+    elif _gen_source is None:
         _followup_fn = cfg.get("detect_generation_followup", _detect_generation_followup)
         _gen_source = _followup_fn(message, history, game=cfg.get("game", "loto"))
         if _gen_source:
@@ -1401,8 +1433,10 @@ async def _prepare_chat_context_base(
     # matchait Phase A via "jackpot" → réponse inadaptée "argent c'est pas mon rayon".
     # Cross-sell module-aware : EM↔Loto redirige vers le module dédié LotoIA.
     # Response = None signifie "match = jeu courant" (own game same-module) → fall through.
+    # Lot 1.6.083 (A bis-2) — en détresse, aucune sortie fixe sauf A-L3 : OUT_OF_SCOPE_LOTTERY, REFUS,
+    # AFFIRMATION_SANS_CONTEXTE, GAME_KEYWORD et P+ sont neutralisées (le message va au modèle, puis l'aide).
     _foreign_lottery_fn = cfg.get("detect_foreign_lottery")
-    if _foreign_lottery_fn:
+    if _foreign_lottery_fn and not _detresse:
         _foreign_lottery_match = _foreign_lottery_fn(message)
         if _foreign_lottery_match:
             _current_module = "em" if cfg.get("game") == "em" else "loto"
@@ -1422,13 +1456,18 @@ async def _prepare_chat_context_base(
     # ── Phase A : Détection argent / gains / paris ──
     # F02 V84: skip Phase A if message contains a user grid — Phase EVAL handles it
     _has_grid_eval = cfg["detect_grid_evaluation"](message, game=cfg["eval_game"])
+    # Lot 1.6.083 (D083-5, D083-7 (d)) — en détresse, la réponse est L3 (aide) et reste une sortie fixe ;
+    # une réponse sans aide (A-L1 / A-L2) est neutralisée : le message va au modèle.
     if cfg["detect_argent"](message, lang) and not _has_grid_eval:
-        _phase = "A"
         _argent_resp = cfg["get_argent_response"](message, lang)
-        if _insult_prefix:
-            _argent_resp = _insult_prefix + "\n\n" + _argent_resp
-        logger.info(f"{_lp} Argent detecte — court-circuit Phase A (lang={lang})")
-        return _early(_argent_resp, "hybride_argent")
+        if _detresse and not help_present(_argent_resp, cfg.get("game", "loto"), lang):
+            logger.info(f"{_lp} Lot 1.6.083 : detresse, Phase A sans aide neutralisee")
+        else:
+            _phase = "A"
+            if _insult_prefix:
+                _argent_resp = _insult_prefix + "\n\n" + _argent_resp
+            logger.info(f"{_lp} Argent detecte — court-circuit Phase A (lang={lang})")
+            return _early(_argent_resp, "hybride_argent")
 
     # ── Phase GEO : Détection pays (EM only) ──
     _country_context = ""
@@ -1483,7 +1522,7 @@ async def _prepare_chat_context_base(
 
     # ── Phase REFUS : refus simple → court-circuit Python (V98c) ──
     # Conditions : (1) pas déjà en continuation, (2) refus simple, (3) historique ≥ 2
-    if not _continuation_mode and cfg["is_refusal"](message) and len(history) >= 2:
+    if not _detresse and not _continuation_mode and cfg["is_refusal"](message) and len(history) >= 2:
         _phase = "REFUS"
         _resp = cfg["get_refusal_response"](lang)
         if _insult_prefix:
@@ -1502,7 +1541,7 @@ async def _prepare_chat_context_base(
                     f"{_lp} Affirmation simple avec contexte: \"{message[:80]}\" "
                     f"→ enrichissement contextuel (lang={lang})"
                 )
-        if not _continuation_mode:
+        if not _continuation_mode and not _detresse:  # 1.6.083 (A bis-2) : neutralisée en détresse
             _phase = "AFFIRMATION_SANS_CONTEXTE"
             _resp = cfg["affirmation_invitation"].get(lang, cfg["affirmation_invitation"]["fr"])
             if _insult_prefix:
@@ -1520,7 +1559,7 @@ async def _prepare_chat_context_base(
         contents, _ = build_gemini_contents(
             history, message, cfg["detect_insulte"],
             max_messages=_MAX_HISTORY_MESSAGES_CONTINUATION,
-            fallback_texts=(_fallback,),
+            fallback_texts=(_fallback,), lang=_contest_lang,  # 1.6.083 (A bis-3)
         )
         logger.info(
             f"{_lp} V131.F continuation truncation: {len(history)} msgs → "
@@ -1528,7 +1567,7 @@ async def _prepare_chat_context_base(
         )
 
     # ── Phase GAME_KEYWORD : mot-clé jeu seul ──
-    if not _continuation_mode and cfg["detect_game_keyword_alone"](message):
+    if not _detresse and not _continuation_mode and cfg["detect_game_keyword_alone"](message):  # A bis-2
         _phase = "GAME_KEYWORD"
         _resp = cfg["game_keyword_invitation"].get(lang, cfg["game_keyword_invitation"]["fr"])
         if _insult_prefix:
@@ -1792,7 +1831,7 @@ async def _prepare_chat_context_base(
 
     # Phase P+ : co-occurrences N>3
     if not _continuation_mode and not enrichment_context:
-        if cfg["detect_cooccurrence_high_n"](message):
+        if not _detresse and cfg["detect_cooccurrence_high_n"](message):  # 1.6.083 (A bis-2)
             _phase = "P+"
             _high_n_resp = cfg["get_cooccurrence_high_n_response"](message, lang=lang)
             if _insult_prefix:
@@ -1893,8 +1932,8 @@ async def _prepare_chat_context_base(
             except Exception as e:
                 logger.warning(f"{_lp} Erreur paires: {e}")
 
-    # ── Phase OOR : Détection numéro hors range ──
-    if not _continuation_mode and not force_sql and not enrichment_context:
+    # ── Phase OOR : Détection numéro hors range ── (1.6.083 : neutralisée en détresse)
+    if not _detresse and not _continuation_mode and not force_sql and not enrichment_context:
         _oor_num, _oor_type = cfg["detect_oor"](message)
         if _oor_num is not None:
             _phase = "OOR"
@@ -1980,7 +2019,14 @@ async def _prepare_chat_context_base(
             and not wants_data(_contest_message, _contest_lang)):
         _contest_sql_skipped = True
         logger.info(f"{_lp} Lot 1.6.082 bis : contestation sans demande de donnee, Phase SQL sautee")
-    if _g_forced_only or _contest_sql_skipped:
+    # Lot 1.6.083 (A bis-4, écart 8) — détresse : pas de Text-to-SQL, sauf demande de donnée (wants_data, langue
+    # du module) ou force_sql ; même garde que le 082 bis (seulement quand le SQL aurait été tenté).
+    if (_detresse and not _contest_sql_skipped and not force_sql and not _continuation_mode
+            and not enrichment_context and not _g_forced_only and not _p_exact_sql
+            and cfg["has_data_signal"](message) and not wants_data(_contest_message, _contest_lang)):
+        _detresse_sql_skipped = True
+        logger.info(f"{_lp} Lot 1.6.083 : detresse sans demande de donnee, Phase SQL sautee")
+    if _g_forced_only or _contest_sql_skipped or _detresse_sql_skipped:
         _sql_query, _sql_status = None, "N/A"
     else:
         enrichment_context, _sql_query, _sql_status = await run_text_to_sql(
@@ -2111,5 +2157,8 @@ async def _prepare_chat_context_base(
             # Lot 1.6.082 bis (D-6) — non persistés (log_from_meta ne lit pas ces clés)
             "contestation": _contest, "contest_injected": bool(_contest_block),
             "contest_sql_skipped": _contest_sql_skipped,
+            # Lot 1.6.083 — non persisté : ligne d'aide (D083-7 (b)) et filtre d'empathie (D083-11)
+            "detresse": _detresse,
+            "detresse_sql_skipped": _detresse_sql_skipped,  # A bis-4 — non persisté
         },
     }

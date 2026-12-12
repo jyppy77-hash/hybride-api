@@ -6,10 +6,21 @@ site rating detection. Split from base_chat_detectors.py (V70 F10).
 
 import re
 
+from services.chat_contestation import (  # Lot 1.6.083 (D083-16, D083-4 / A bis-3)
+    critique_covers, detect_contestation, detect_detresse_any,
+)
+
+# Lot 1.6.083 (D083-1, D083-2, variante V2 validée le 11/12) — mots isolés retirés parce qu'ils ont un sens
+# courant non injurieux dans une autre langue (ou la même) : con, cons (ES « avec », EN « pros and cons »),
+# nul, nulle, nulles (NL « zéro », « nulle part »), mist (NL « manque », EN « brume »), mull (EN), dom (PT
+# « don »), terrible, horrible (FR / ES), mediocre (EN), incompetente (ES), burro (ES « âne »), besta,
+# débiles / debiles (ES « faibles »), debiel (NL, autodénigrement). `débile` / `debile` (singulier FR) gardés.
+# Les vraies insultes FR / ES / PT restent prises par les phrases de rattrapage (_INSULTE_PHRASES).
+# Perte acceptée : « so ein Mist bot » (aucune phrase DE, pour ne pas toucher « So ein Mist, ich habe … »).
 _INSULTE_MOTS = {
     # FR
     "connard", "connards", "connasse", "connasses",
-    "débile", "debile", "débiles", "debiles",
+    "débile", "debile",
     "idiot", "idiote", "idiots", "idiotes",
     "stupide", "stupides",
     "merde", "merdes",
@@ -24,31 +35,30 @@ _INSULTE_MOTS = {
     "bâtard", "batard", "bâtards", "batards",
     "pute", "putes",
     "salope", "salopes",
-    "con", "cons",
-    "nul", "nulle", "nuls", "nulles",
+    "nuls",
     # EN
     "useless", "stupid", "dumb", "trash", "garbage", "worthless",
-    "pathetic", "rubbish", "crap", "terrible", "horrible", "awful",
+    "pathetic", "rubbish", "crap", "awful",
     "moron", "morons", "shit", "fuck", "damn",
     # ES
     "inútil", "inutil", "tonto", "tonta", "estúpido", "estupido", "estúpida", "estupida",
     "basura", "mierda", "imbécil", "imbecil", "payaso", "ridículo", "ridiculo",
-    "porquería", "porqueria", "asqueroso", "mediocre", "patético", "patetico",
+    "porquería", "porqueria", "asqueroso", "patético", "patetico",
     "gilipollas", "subnormal",
     # PT
-    "inútil", "estúpido", "estupido", "burro", "burra",
+    "inútil", "estúpido", "estupido", "burra",
     "lixo", "horrível", "horrivel", "terrível", "terrivel",
     "palhaço", "palhaco", "ridículo", "porcaria", "nojento",
-    "medíocre", "otário", "otario", "besta", "incompetente",
+    "medíocre", "otário", "otario",
     # DE
-    "nutzlos", "dumm", "blöd", "blod", "müll", "mull", "schrott",
+    "nutzlos", "dumm", "blöd", "blod", "müll", "schrott",
     "wertlos", "erbärmlich", "erbarmlich", "scheiße", "scheisse",
-    "mist", "furchtbar", "schrecklich", "dämlich", "damlich",
+    "furchtbar", "schrecklich", "dämlich", "damlich",
     "bescheuert", "trottel", "depp", "vollidiot", "schwachsinn", "unfähig", "unfahig",
     # NL
-    "nutteloos", "dom", "idioot", "stom", "waardeloos", "rommel",
+    "nutteloos", "idioot", "stom", "waardeloos", "rommel",
     "slecht", "verschrikkelijk", "vreselijk", "belachelijk", "onzin",
-    "achterlijk", "debiel", "klote", "kut", "sukkel", "eikel", "onbekwaam", "hopeloos",
+    "achterlijk", "klote", "kut", "sukkel", "eikel", "onbekwaam", "hopeloos",
 }
 
 _INSULTE_PHRASES = [
@@ -71,6 +81,14 @@ _INSULTE_PHRASES = [
     r"\bt['\u2019]es?\s+(?:une?\s+)?blague",
     r"\bt['\u2019]es?\s+b[eê]te",
     r"\btu\s+fais?\s+piti[eé]",
+    # Lot 1.6.083 (D083-1, D083-2) — phrases de rattrapage des mots isolés retirés
+    r"\bpauvre\s+con(?:\s|$|[?.!,])",
+    r"\bgros\s+con(?:\s|$|[?.!,])",
+    r"\bsale\s+con(?:\s|$|[?.!,])",
+    r"\besp[eè]ce\s+de\s+con(?:\s|$|[?.!,])",
+    r"\bbande\s+de\s+cons(?:\s|$|[?.!,])",
+    r"\btu\s+es\s+(?:vraiment\s+)?nul(?:le)?(?:\s|$|[?.!,])",
+    r"\bt['’]es\s+(?:vraiment\s+)?nul(?:le)?(?:\s|$|[?.!,])",
     r"\b(?:lol|mdr|ptdr)\s+t['\u2019]es?\s+(?:nul|b[eê]te|con)",
     # EN
     r"\byou['\u2019]?re\s+(?:useless|stupid|dumb|worthless|pathetic|terrible|horrible|awful)\b",
@@ -89,6 +107,7 @@ _INSULTE_PHRASES = [
     r"\bvete\b",
     r"\bno\s+sirves?\s+para\s+nada\b",
     r"\beste\s+(?:bot|chatbot)\s+(?:es\s+)?(?:basura|in[uú]til|horrible)\b",
+    r"\beres\s+un\s+burro\b",  # Lot 1.6.083 (D083-2)
     # PT
     r"\b[eé]s\s+(?:in[uú]til|est[uú]pido|idiota|pat[eé]tico|rid[ií]culo)\b",
     r"\btu\s+[eé]s\s+(?:in[uú]til|est[uú]pido|idiota)\b",
@@ -97,6 +116,7 @@ _INSULTE_PHRASES = [
     r"\bvai[\s-]te\s+embora\b",
     r"\bn[aã]o\s+serves?\s+para\s+nada\b",
     r"\beste\s+(?:bot|chatbot)\s+[eé]\s+(?:lixo|in[uú]til|horr[ií]vel)\b",
+    r"\b[eé]s\s+um\s+burro\b",  # Lot 1.6.083 (D083-2)
     # DE
     r"\bdu\s+bist\s+(?:nutzlos|dumm|bl[oö]d|wertlos|erb[aä]rmlich|unf[aä]hig|bescheuert)\b",
     r"\bhalt[\s\']?s?\s+maul\b",
@@ -187,12 +207,51 @@ def _detect_insulte(message: str):
     return None
 
 
-def _count_insult_streak(history) -> int:
-    """Compte les insultes consecutives dans l'historique (du plus recent au plus ancien)."""
+def _insult_hits(message: str) -> tuple[bool, list[str]]:
+    """Lot 1.6.083 (D083-4) — (menace ou phrase insultante trouvée, mots d'insulte isolés trouvés).
+
+    Même normalisation et même cible que _detect_insulte ; sert à savoir si TOUS les mots d'insulte d'un
+    message sont aussi des mots de critique (la contestation passe alors avant la phase I).
+    """
+    lower = message.lower()
+    normalized = lower.replace('0', 'o').replace('1', 'i').replace('3', 'e').replace('@', 'a')
+    normalized = re.sub(r'(?<=\w)\.(?=\w)', '', normalized)
+    normalized = re.sub(r'\btes\b', "t'es", normalized)
+    if any(re.search(p, normalized) for p in _MENACE_PATTERNS):
+        return True, []
+    if not _insult_targets_bot(normalized):
+        return False, []
+    strong = any(re.search(p, normalized) for p in _INSULTE_PHRASES)
+    words = sorted(m for m in _INSULTE_MOTS if re.search(r'\b' + re.escape(m) + r'\b', normalized))
+    return strong, words
+
+
+def is_priority_contest(message: str, lang: str) -> bool:
+    """Lot 1.6.083 (D083-4, A bis-3) — contestation prioritaire sur la phase I : _detect_insulte vaut « directe »,
+    sans menace ni phrase insultante, TOUS les mots d'insulte sont des mots de critique de `lang`, et
+    detect_contestation vaut « contestation » dans `lang` (classement indépendant de l'historique). Une seule
+    fonction pour le tour courant (chat_pipeline_shared) et pour l'historique (build_gemini_contents,
+    _count_insult_streak). `lang` = langue du module (contest_lang)."""
+    if _detect_insulte(message) != "directe":
+        return False
+    strong, words = _insult_hits(message)
+    if strong or not critique_covers(words, lang):
+        return False
+    return detect_contestation(message, lang) == "contestation"
+
+
+def _count_insult_streak(history, *, lang: str | None = None) -> int:
+    """Compte les insultes consecutives dans l'historique (du plus recent au plus ancien).
+
+    Lot 1.6.083 (D083-16) — un message en détresse (6 langues) n'est jamais compté comme une insulte.
+    A bis-3 — avec `lang` (langue du module), une contestation prioritaire n'est pas comptée non plus ;
+    sans `lang` (appelants historiques), comportement de la phase A.
+    """
     count = 0
     for msg in reversed(history):
         if msg.role == "user":
-            if _detect_insulte(msg.content):
+            if (_detect_insulte(msg.content) and not detect_detresse_any(msg.content)
+                    and not (lang and is_priority_contest(msg.content, lang))):
                 count += 1
             else:
                 break
