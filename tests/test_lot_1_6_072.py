@@ -2027,7 +2027,9 @@ def test_lot_1_6_072_nuit_legal_css_day_value_unchanged():
 @pytest.mark.parametrize("rel", _STYLE_CSS_SERVED)
 def test_lot_1_6_072_nuit_style_css_v16_per_file(rel):
     page = _read(os.path.join(_UI, rel))
-    assert page.count("/ui/static/style.css?v=16") == 2, rel
+    # 1.6.084 : style.css ?v=16 -> ?v=17 (lot UI nuit).
+    assert page.count("/ui/static/style.css?v=17") == 2, rel
+    assert "style.css?v=16" not in page, rel
     assert "style.css?v=15" not in page, rel
 
 
@@ -2036,13 +2038,15 @@ def test_lot_1_6_072_nuit_style_css_v16_total():
     for d, _, files in os.walk(os.path.join(_UI, "templates")):
         served += [os.path.join(d, f) for f in files if f.endswith(".html")]
     pages = [_read(p) for p in served]
-    assert sum(p.count("style.css?v=16") for p in pages) == 36
+    assert sum(p.count("style.css?v=17") for p in pages) == 36  # 1.6.084 : ?v=16 -> ?v=17
+    assert sum(p.count("style.css?v=16") for p in pages) == 0
     assert sum(p.count("style.css?v=15") for p in pages) == 0
 
 
 @pytest.mark.parametrize("rel", _LEGACY_NOT_SERVED)
 def test_lot_1_6_072_nuit_style_css_legacy_untouched(rel):
     assert "style.css?v=16" not in _read(os.path.join(_UI, rel)), rel
+    assert "style.css?v=17" not in _read(os.path.join(_UI, rel)), rel  # 1.6.084
 
 
 # ================================================================

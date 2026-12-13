@@ -50,8 +50,9 @@ _RESULT_TITLE_RULE = "body.theme-night #result-title{color:var(--theme-text-prim
 _GEN_HEADER_RULE = "@media (min-width:769px){.generator-header{padding-right:120px}}"
 _SUMMARY_RULE = ".stats-faq summary{cursor:pointer;color:var(--theme-text-primary)}"
 _VERSION_INJECT = '<script src="/ui/static/version-inject.js" defer></script>'
-_EM_CSS_V15 = "/ui/static/em/sponsor-popup-em.css?v=15"
-_LOTO_CSS_V15 = "/ui/static/sponsor-popup.css?v=15"
+# 1.6.084 : sponsor-popup-em.css et sponsor-popup.css montent de ?v=15 a ?v=16 (lot UI nuit).
+_EM_CSS_V15 = "/ui/static/em/sponsor-popup-em.css?v=16"
+_LOTO_CSS_V15 = "/ui/static/sponsor-popup.css?v=16"
 
 _EM_GEN_URLS = [
     "/euromillions/generateur", "/en/euromillions/generator", "/es/euromillions/generador",
@@ -152,7 +153,27 @@ def test_t2_loto_css_v15(rel):
 
 
 def test_t2_sponsor_popup75_em_css_untouched():
-    assert "/ui/static/em/sponsor-popup75-em.css?v=14" in _read(_EM_GEN)
+    # 1.6.084 : deux changements connus, le reste de la feuille est celui de 1.6.083 :
+    #   badge META EM (or #FFD700 -> #a16207, texte blanc >= 4,5:1) ;
+    #   CTA video EM rgba(255, 255, 255, 0.6) -> #ffffff (Q-A1, blanc plein >= 4,5:1 sur la nebuleuse).
+    # Cache-buster ?v=14 -> ?v=15.
+    import hashlib
+    assert "/ui/static/em/sponsor-popup75-em.css?v=15" in _read(_EM_GEN)
+    assert "sponsor-popup75-em.css?v=14" not in _read(_EM_GEN)
+    css = _read("ui/static/em/sponsor-popup75-em.css")
+    known = [
+        ("background: linear-gradient(135deg, #003399 0%, #a16207 100%);",
+         "background: linear-gradient(135deg, #003399 0%, #FFD700 100%);"),
+        ("    font-size: 11px;\n    color: #ffffff;\n    letter-spacing: 0.5px;",
+         "    font-size: 11px;\n    color: rgba(255, 255, 255, 0.6);\n    letter-spacing: 0.5px;"),
+    ]
+    rest = css
+    for new, old in known:
+        assert css.count(new) == 1
+        assert old not in css
+        rest = rest.replace(new, old)
+    assert "rgba(255, 255, 255, 0.6)" not in css
+    assert hashlib.md5(rest.encode("utf-8")).hexdigest() == "4a5c29f3c893c5f1ef0316d5e4148b62"  # 7c982aa, LF
 
 
 # ── T3 — A2 ──────────────────────────────────────────────────────────────────

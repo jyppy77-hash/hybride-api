@@ -76,8 +76,10 @@ EXPECTED_CHANCE5 = [2, 9, 7, 4, 3]
 # (_norm_attrs) — l'ancien golden 068ffbb3… hashait les ?v= et cassait à chaque bump de JS.
 # 1.6.075 (phase D, R-4) : <link legal.css> passe de « legal.css » (sans paramètre) à « legal.css?v=16 » → attribut
 # normalisé « ?v=* » ; seule ligne modifiée (squelette avec cette référence neutralisée = ancien golden 78d9654a…).
-GOLDEN_SKELETON_MD5 = "3cede99bcd147e0029110eae9a63dfa2"
-GOLDEN_SKELETON_LEN = 686
+# 1.6.084 : script de theme inline en tete de <body> -> 2 noeuds de plus (<script> et </script>) ;
+# ancien golden 3cede99bcd147e0029110eae9a63dfa2 / 686.
+GOLDEN_SKELETON_MD5 = "cadce07b237d0c9b345a4dbcf91c6434"
+GOLDEN_SKELETON_LEN = 688
 GOLDEN_HEAD_SEGMENT_MD5 = "58d81a3338fd9e1ab066f79ebbc8bfc5"
 GOLDEN_TITLE = "<title>Numéros Loto les Plus Sortis depuis 2019 | LotoIA</title>"
 GOLDEN_META_DESC = ('<meta name="description" content="Quels sont les numéros du Loto les plus sortis ? '

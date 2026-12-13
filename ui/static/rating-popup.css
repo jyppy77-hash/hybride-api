@@ -42,7 +42,7 @@
 .banner-star {
     font-size: 1.6rem;
     cursor: pointer;
-    color: #555;
+    color: #94a3b8;
     transition: color 0.15s, transform 0.15s;
     user-select: none;
     line-height: 1;
@@ -100,7 +100,14 @@
 }
 
 .theme-day .banner-star {
-    color: #ccc;
+    color: #6b7280;
+}
+
+/* Etoile choisie en jour : remplissage or garde, contour ambre fonce (>= 3:1 sur blanc) */
+.theme-day .banner-star.active,
+.theme-day .banner-star.selected {
+    color: #FFD700;
+    -webkit-text-stroke: 1px #92400e;
 }
 
 .theme-day .rating-banner-close:hover {

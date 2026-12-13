@@ -32,7 +32,7 @@
     top: 12px;
     left: 50%;
     transform: translateX(-50%);
-    background: linear-gradient(135deg, #003399 0%, #FFD700 100%);
+    background: linear-gradient(135deg, #003399 0%, #a16207 100%);
     color: #ffffff;
     padding: 6px 16px;
     border-radius: 20px;
@@ -150,7 +150,7 @@
 .meta-popup-em .sponsor-video-cta {
     margin: 4px 0;
     font-size: 11px;
-    color: rgba(255, 255, 255, 0.6);
+    color: #ffffff;
     letter-spacing: 0.5px;
     font-style: italic;
 }

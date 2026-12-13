@@ -2086,7 +2086,7 @@ details summary:hover {
 
 .visual-ball.chance {
     background: radial-gradient(circle at 30% 30%, #FFD54F, #F57C00);
-    color: white;
+    color: #1f2937;
 }
 
 .visual-ball.separator {
@@ -2994,16 +2994,16 @@ body.theme-night .partner-card:hover {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 body.theme-night .partner-badge {
-    color: rgba(255, 255, 255, 0.35);
+    color: rgba(255, 255, 255, 0.7);
 }
 body.theme-night .partner-text {
     color: rgba(255, 255, 255, 0.6);
 }
 body.theme-night .partner-cta {
-    color: rgba(26, 115, 232, 0.6);
+    color: #93c5fd;
 }
 body.theme-night .partner-cta:hover {
-    color: rgba(26, 115, 232, 0.85);
+    color: #bfdbfe;
 }
 
 /* =================================================================
@@ -3923,6 +3923,7 @@ body.theme-night .meta-mode-btn:hover:not(.active) {
 
 body.theme-night .meta-mode-btn.active {
     background: #60a5fa;
+    color: #0f172a;
     box-shadow: 0 2px 6px rgba(96, 165, 250, 0.35);
 }
 
@@ -4027,6 +4028,20 @@ body.theme-night .meta-window-slider::-webkit-slider-thumb {
 body.theme-night .meta-window-slider::-moz-range-thumb {
     background: #60a5fa;
     box-shadow: 0 2px 8px rgba(96, 165, 250, 0.4);
+}
+
+/* Lot 084 A quater : textes du selecteur de fenetre META en nuit (--theme-text-muted inchange) */
+body.theme-night .meta-window-ticks span {
+    color: #94a3b8;
+}
+
+body.theme-night .meta-window-dates {
+    color: #94a3b8;
+}
+
+/* style en ligne des gabarits (color:#6b7280; opacity:0.9) conserve : !important requis */
+body.theme-night .meta-slider-info {
+    color: #94a3b8 !important;
 }
 
 /* Responsive mobile */
@@ -4223,6 +4238,16 @@ body.theme-day .chatbot-text strong {
     color: var(--primary);
 }
 
+/* Lot 084 A quater : teaser PDF en nuit (--primary inchange) */
+body.theme-night .cta-pdf-teaser {
+    color: #93c5fd;
+}
+
+/* Lot 084 A quater : lien de la note des chiffres cles (/loto/statistiques) en nuit */
+body.theme-night .key-figures-note a {
+    color: #93c5fd;
+}
+
 /* Pitch HYBRIDE sous chaque grille */
 .grille-pitch {
     margin-top: 12px;
@@ -4232,7 +4257,7 @@ body.theme-day .chatbot-text strong {
     border-radius: 6px;
     font-size: 0.85rem;
     line-height: 1.55;
-    color: var(--theme-text-muted);
+    color: var(--theme-text-secondary);
     position: relative;
     overflow: hidden;
 }
@@ -4255,14 +4280,18 @@ body.theme-day .chatbot-text strong {
 }
 
 .grille-pitch-loading {
-    opacity: 0.5;
+    opacity: 1;
     font-style: italic;
     animation: pitchPulse 1.5s ease-in-out infinite;
 }
 
 @keyframes pitchPulse {
-    0%, 100% { opacity: 0.5; }
-    50% { opacity: 0.25; }
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.85; }
+}
+
+body.theme-night .grille-pitch-loading {
+    color: #cbd5e1;
 }
 
 /* =================================================================
@@ -5437,7 +5466,10 @@ body.theme-night .date-error {
 }
 
 /* --- Info boxes in subpages (hardcoded light backgrounds) --- */
-body.theme-night .info-box,
+body.theme-night .info-box {
+    background: var(--theme-bg-card) !important;
+}
+
 body.theme-night [style*="background: #fef3c7"] {
     background: rgba(245, 158, 11, 0.1) !important;
 }
@@ -5770,6 +5802,12 @@ body.theme-night .grid-visual-header .grid-number {
 
 body.theme-night .grid-visual-header .grid-score {
     color: var(--theme-text-secondary);
+}
+
+/* --- Nombre de tirages (generateur) et numero de grille #N : bleu clair en nuit (Loto + EM) --- */
+body.theme-night .generator-subtitle strong,
+body.theme-night .grid-visual-header .grid-number-value {
+    color: #93c5fd;
 }
 
 /* --- News CTA button (V109) --- */

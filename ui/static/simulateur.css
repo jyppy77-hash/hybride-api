@@ -418,7 +418,7 @@ body.theme-day .grid-title-chance {
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #b8860b;
+    color: #854d0e;
     font-family: inherit;
 }
 
@@ -430,7 +430,7 @@ body.theme-day .grid-title-chance {
 .chance-number.selected {
     background: linear-gradient(135deg, #ffd700, #ffa500);
     border-color: #ff8c00;
-    color: white;
+    color: #1f2937;
     transform: scale(1.05);
     box-shadow: 0 4px 12px rgba(255, 215, 0, 0.5);
 }
@@ -907,6 +907,7 @@ body.theme-day .severity-alert-critical {
 
 .selected-ball.chance {
     background: radial-gradient(circle at 30% 30%, #FFD54F, #F57C00);
+    color: #1f2937;
 }
 
 .selected-ball.separator {

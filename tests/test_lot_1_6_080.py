@@ -819,7 +819,7 @@ _B6_VERSIONS = {
     "/ui/static/hybride-chatbot-em-es.js": "1.6", "/ui/static/hybride-chatbot-em-pt.js": "1.6",
     "/ui/static/hybride-chatbot-em-de.js": "1.6", "/ui/static/hybride-chatbot-em-nl.js": "1.6",
     "/ui/static/app.js": "15", "/ui/static/app-em.js": "12", "/ui/static/simulateur.js": "9",
-    "/ui/static/simulateur-em.js": "10", "/ui/static/sponsor-popup75.js": "20",
+    "/ui/static/simulateur-em.js": "11", "/ui/static/sponsor-popup75.js": "20",  # 1.6.084 : simulateur-em.js 10 -> 11
     "/ui/static/sponsor-popup75-em.js": "15",
 }
 

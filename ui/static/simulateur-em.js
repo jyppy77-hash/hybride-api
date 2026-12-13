@@ -640,7 +640,7 @@ function displayHistoryCheck(historyCheck) {
             if (Array.isArray(historyCheck.best_match_etoiles_list) && historyCheck.best_match_etoiles_list.length > 0) {
                 balls += '<span style="display:inline-flex;align-items:center;margin:0 4px;color:var(--theme-text-muted,#888);font-weight:500;">+</span>';
                 balls += historyCheck.best_match_etoiles_list
-                    .map(function(e) { return '<span style="display:inline-flex;width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#f59e0b,#d97706);color:white;font-size:12px;font-weight:600;align-items:center;justify-content:center;margin:2px;box-shadow:0 2px 4px rgba(245,158,11,0.3);">' + e + '</span>'; })
+                    .map(function(e) { return '<span style="display:inline-flex;width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#f59e0b,#d97706);color:#1f2937;font-size:12px;font-weight:600;align-items:center;justify-content:center;margin:2px;box-shadow:0 2px 4px rgba(245,158,11,0.3);">' + e + '</span>'; })
                     .join('');
             }
             text += '<div style="margin-top:8px;">' + balls + '</div>';

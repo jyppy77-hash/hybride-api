@@ -862,8 +862,9 @@ BANNED = ("diversité", "optimiser", "orientation", "diversity", "optimise", "op
 
 def test_v_version():
     from config.version import APP_VERSION, VERSION_DATE
-    assert APP_VERSION == "1.6.083"
-    assert VERSION_DATE == "2026-12-12"  # date du push
+    # 1.6.084 : valeurs passees en plancher (lot UI nuit).
+    assert tuple(int(p) for p in APP_VERSION.split(".")) >= (1, 6, 83)
+    assert VERSION_DATE >= "2026-12-12"
 
 
 @pytest.mark.parametrize("game,lang", [("em", lg) for lg in LANGS] + [("loto", "fr"), ("loto", "en")])

@@ -5,6 +5,12 @@ Tous les fichiers du projet DOIVENT importer depuis ce module.
 import os
 from datetime import date
 
+# LOT 1.6.084 - artefacts UI en mode nuit (decisions Jyppy du 12/12 13:58). Aucun prompt, aucun .po,
+# aucun JS hors simulateur-em.js (span etoile). Bandeau or #a16207 (EM opaque a 100 %, Loto version RO-2),
+# chiffre #1f2937 sur boules or, etoiles de notation, nuit : nombre de tirages / n de grille / CTA partenaire,
+# texte du pitch, console prete, META et modale Loto sombres, info-box scindee, bloc mort legal.css retire,
+# script de theme inline en tete de <body> (anti-flash). VERSION_DATE 2026-12-13 (provisoire, phase B).
+
 # LOT 1.6.083 — détresse, insultes, aide, empathie (Release 1.6.083 ; audit P1 du 11/12, décisions Jyppy
 # D083-1 à D083-16 du 11/12, variante V2 de la porte A0). Aucun prompt, aucun .po, aucun JS/CSS.
 #   Insultes : mots isolés à collision retirés, phrases de rattrapage FR / ES / PT ; contestation prioritaire
@@ -579,9 +585,9 @@ from datetime import date
 # V141 A.4 UX Fixes (Release 1.6.029, 13/05/2026) — rappel :
 #   Fix 1 rating popup 3 tiers (low 1-2 obligatoire / mid / high optionnels) sur 7 widgets +
 #   Fix 2 Phase OUT_OF_SCOPE_LOTTERY 25 patterns + cross-sell EM↔Loto + defense-in-depth Phase A.
-APP_VERSION = "1.6.083"
+APP_VERSION = "1.6.084"
 APP_NAME = "LotoIA"
-VERSION_DATE = "2026-12-12"
+VERSION_DATE = "2026-12-13"
 
 # Sitemap lastmod — auto-generated at import time (= deploy time on Cloud Run).
 # Override via DEPLOY_DATE env var in CI/CD if needed.

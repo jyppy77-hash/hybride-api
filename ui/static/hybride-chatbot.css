@@ -356,7 +356,7 @@
 .rating-star {
     font-size: 2rem;
     cursor: pointer;
-    color: #555;
+    color: #94a3b8;
     transition: color 0.2s, transform 0.2s;
     user-select: none;
     line-height: 1;
@@ -373,7 +373,7 @@
     justify-content: space-between;
     padding: 0 20px;
     font-size: 0.75rem;
-    color: rgba(255, 255, 255, 0.45);
+    color: rgba(255, 255, 255, 0.7);
 }
 
 .rating-feedback,
@@ -450,7 +450,7 @@
 
 .hybride-rating-comment-counter {
     font-size: 0.75rem;
-    color: rgba(255, 255, 255, 0.45);
+    color: rgba(255, 255, 255, 0.7);
 }
 
 .hybride-rating-comment-submit {
