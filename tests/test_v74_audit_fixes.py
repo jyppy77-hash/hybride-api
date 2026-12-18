@@ -173,6 +173,15 @@ class TestF02EnsureLimit:
         assert once == twice
         assert once.endswith("LIMIT 20")
 
+    def test_ensure_limit_idempotent_with_subquery(self):
+        """1.6.085 (PC-3) — idempotent avec sous-requete ; le LIMIT interne n'est jamais modifie."""
+        from services.base_chat_sql import _ensure_limit
+        sql = "SELECT COUNT(*) FROM (SELECT boule_1 FROM tirages ORDER BY date_de_tirage DESC LIMIT 100) t"
+        once = _ensure_limit(sql)
+        assert once == sql + " LIMIT 20"
+        assert _ensure_limit(once) == once
+        assert "LIMIT 100" in once
+
 
 # ═══════════════════════════════════════════════════════════
 # F03 — _build_config_base() DRY pattern

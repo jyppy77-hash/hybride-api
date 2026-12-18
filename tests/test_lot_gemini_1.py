@@ -182,7 +182,9 @@ class TestSqlFailureGuard:
     @pytest.mark.asyncio
     async def test_no_sql_and_empty_unchanged(self):
         enr, _, status = await _rts(generate="NO_SQL")
-        assert (enr, status) == ("", "NO_SQL")
+        # 1.6.085 (PC-4) — NO_SQL avec signal de donnée : garde « aucune donnée calculée » (était "")
+        from services.base_chat_sql import _SQL_NODATA_GUARDS
+        assert (enr, status) == (_SQL_NODATA_GUARDS["fr"], "NO_SQL")
         enr, _, status = await _rts(generate="SELECT 1 FROM tirages", execute=[])
         assert status == "EMPTY"
         assert "Aucun résultat" in enr

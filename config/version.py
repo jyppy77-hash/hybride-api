@@ -5,6 +5,12 @@ Tous les fichiers du projet DOIVENT importer depuis ce module.
 import os
 from datetime import date
 
+# LOT 1.6.085 - Text-to-SQL (audit P1 du 15/12, decisions Jyppy D2 a D4 et Q1 a Q4). Validateur : tete
+# parenthesee acceptee, WITH refuse, ORDER BY / LIMIT avant UNION de niveau 0 refuses, parentheses
+# desequilibrees refusees ; _ensure_limit au niveau 0 seulement ; causes SqlNoSqlCoerced / SqlRejected* dans
+# error_detail ; garde « aucune donnee calculee » apres NO_SQL / REJECTED (6 langues). Prompts SQL : regle
+# UNION + exemple, faits dates retires (Loto), MySQL 8.4 ; prompts de chat : repli etendu aux statistiques.
+
 # LOT 1.6.084 - artefacts UI en mode nuit (decisions Jyppy du 12/12 13:58). Aucun prompt, aucun .po,
 # aucun JS hors simulateur-em.js (span etoile). Bandeau or #a16207 (EM opaque a 100 %, Loto version RO-2),
 # chiffre #1f2937 sur boules or, etoiles de notation, nuit : nombre de tirages / n de grille / CTA partenaire,
@@ -585,9 +591,9 @@ from datetime import date
 # V141 A.4 UX Fixes (Release 1.6.029, 13/05/2026) — rappel :
 #   Fix 1 rating popup 3 tiers (low 1-2 obligatoire / mid / high optionnels) sur 7 widgets +
 #   Fix 2 Phase OUT_OF_SCOPE_LOTTERY 25 patterns + cross-sell EM↔Loto + defense-in-depth Phase A.
-APP_VERSION = "1.6.084"
+APP_VERSION = "1.6.085"
 APP_NAME = "LotoIA"
-VERSION_DATE = "2026-12-13"
+VERSION_DATE = "2026-12-18"
 
 # Sitemap lastmod — auto-generated at import time (= deploy time on Cloud Run).
 # Override via DEPLOY_DATE env var in CI/CD if needed.

@@ -253,8 +253,9 @@ def test_t9_legal_css_dead_block_removed():
 
 def test_t10_c1_version_exact():
     from config.version import APP_VERSION, VERSION_DATE
-    assert APP_VERSION == "1.6.084"
-    assert VERSION_DATE == "2026-12-13"  # date provisoire, confirmee en phase B
+    # 1.6.085 : version en plancher (comme les tests des lots precedents)
+    assert tuple(int(p) for p in APP_VERSION.split(".")) >= (1, 6, 84)
+    assert VERSION_DATE >= "2026-12-13"
 
 
 def test_t10_4a_4b_night_light_blue():

@@ -47,7 +47,7 @@ RÈGLES SQL STRICTES :
 - SELECT uniquement (jamais INSERT, UPDATE, DELETE, DROP, ALTER, CREATE)
 - Toujours ajouter LIMIT (maximum 20). Si la question demande "tous les tirages" ou "les derniers tirages", utilise LIMIT 20
 - Table autorisée : tirages_euromillions uniquement
-- Syntaxe MySQL 8.0
+- Syntaxe MySQL 8.4
 - Pas de point-virgule à la fin
 
 RÈGLE MULTI-NUMÉROS :

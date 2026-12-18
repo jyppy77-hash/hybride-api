@@ -798,17 +798,30 @@ async def test_i_internal_content_unchanged(pid, game, lang, hist, msg, phase, f
     _, ctx, _ = await _prep(game, lang, msg, hist)
     _, ref, _ = await _prep(game, lang, msg, hist, contest_off=True)
     skipped = ctx["_chat_meta"]["contest_sql_skipped"]
-    assert ctx["_chat_meta"]["enrichment_context"] == ref["_chat_meta"]["enrichment_context"], pid
+    ref_enr = ref["_chat_meta"]["enrichment_context"]
+    if skipped and ref["_chat_meta"]["sql_status"] in ("NO_SQL", "REJECTED"):
+        # 1.6.085 (PC-4) — sans le 082 bis, le SQL tenté finit en NO_SQL et pose la garde « aucune donnée »
+        from services.base_chat_sql import _SQL_NODATA_GUARD_PREFIX
+        assert ref_enr.startswith(_SQL_NODATA_GUARD_PREFIX), pid
+        ref_enr = ""
+    assert ctx["_chat_meta"]["enrichment_context"] == ref_enr, pid
     if not skipped:  # D-5 : SQL sauté → phase / statut SQL différents par construction (test dédié)
         for k in ("phase", "sql_status", "sql_query"):
             assert ctx["_chat_meta"][k] == ref["_chat_meta"][k], (pid, k)
     for k in ("history", "_engine_turn_grids", "_draw_count", "_grid_fallback", "insult_prefix", "_game"):
         assert ctx[k] == ref[k], (pid, k)
     assert ctx["contents"][:-1] == ref["contents"][:-1]
-    assert _get_temperature(ctx) == _get_temperature(ref), pid
+    # 1.6.085 (PC-4) — la garde « aucune donnée » de la référence fait passer sa température en mode données :
+    # comparaison sur la référence sans cette garde (effet propre à PC-4 : 0,6 → 0,2, relevé au rapport phase A)
+    ref_t = dict(ref, _chat_meta=dict(ref["_chat_meta"], enrichment_context=ref_enr))
+    assert _get_temperature(ctx) == _get_temperature(ref_t), pid
     assert ctx["system_prompt"] == ref["system_prompt"].replace(PEDAGOGICAL_CONTEXT, "")
     block = cc.build_contest_block(game, lang)
     text, ref_text = _user_text(ctx), _user_text(ref)
+    guard = ref["_chat_meta"]["enrichment_context"]
+    if guard != ref_enr:  # 1.6.085 (PC-4) — garde de la référence retirée du texte comparé
+        assert guard + "\n\n" in ref_text, pid
+        ref_text = ref_text.replace(guard + "\n\n", "", 1)
     if ref_text.endswith("[Page: %s] %s" % (PAGE, msg)):
         expected = ref_text[:-len("[Page: %s] %s" % (PAGE, msg))] + \
             "[Page: %s]\n\n%s\n\n[Question utilisateur] %s" % (PAGE, block, msg)

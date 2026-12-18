@@ -34,6 +34,7 @@ from datetime import date as _date_cls
 
 from services.base_chat_sql import _SQL_LIMIT_MESSAGES, _MAX_SQL_INPUT_LENGTH, _JOURS_FR
 from services.base_chat_sql import _SQL_UNAVAILABLE_GUARD, _SQL_UNAVAILABLE_MESSAGES
+from services.base_chat_sql import _SQL_NODATA_GUARD_PREFIX, _SQL_NODATA_GUARDS  # 1.6.085 (PC-4)
 from db_cloudsql import ReadonlyPoolUnavailable
 from services.base_chat_detect_temporal import _is_relative_weekday  # V141 A.4 Patch V131.G-bis
 from services.base_chat_detect_temporal import _has_tirage_keyword  # Lot Gemini 1 G12a
@@ -994,6 +995,9 @@ async def run_text_to_sql(message, http_client, gem_api_key, history,
                 )
         elif sql and sql.strip().upper() == "NO_SQL":
             _sql_status = "NO_SQL"
+            # 1.6.085 (PC-4) — SQL tenté sans donnée calculée : garde « aucune statistique inventée »
+            # (PC-5 : cause SqlNoSqlCoerced posée par _guard_non_sql si la sortie a été convertie)
+            enrichment_context = _SQL_NODATA_GUARDS.get(lang, _SQL_NODATA_GUARDS["en"])
             logger.info(
                 f'{log_prefix} question="{message[:80]}" | '
                 f'sql=NO_SQL | status=NO_SQL | '
@@ -1002,6 +1006,9 @@ async def run_text_to_sql(message, http_client, gem_api_key, history,
         elif sql:
             _sql_query = sql
             _sql_status = "REJECTED"
+            # 1.6.085 (PC-5) — cause du rejet posée par le générateur ; repli SqlRejectedOther
+            failure_box.setdefault("cause", failure_box.get("reject_cause") or "SqlRejectedOther")
+            enrichment_context = _SQL_NODATA_GUARDS.get(lang, _SQL_NODATA_GUARDS["en"])  # 1.6.085 (PC-4)
             logger.warning(
                 f'{log_prefix} question="{message[:80]}" | '
                 f'sql="{sql[:120]}" | status=REJECTED | '
@@ -2050,12 +2057,13 @@ async def _prepare_chat_context_base(
         logger.warning(f"{_lp} P-exact SQL indisponible (status={_sql_status})")
     # Lot Gemini 1 G16 — grille générée : la garde « indisponible » (aucun chiffre) contredirait
     # la grille, qui porte alors seule la réponse
-    if _generation_context and enrichment_context.startswith(_SQL_UNAVAILABLE_GUARD):
+    # 1.6.085 (PC-4) — idem pour la garde « aucune donnée calculée » (NO_SQL / REJECTED)
+    if _generation_context and enrichment_context.startswith((_SQL_UNAVAILABLE_GUARD, _SQL_NODATA_GUARD_PREFIX)):
         enrichment_context = ""
         logger.info(f"{_lp} SQL indisponible a cote d'une grille : garde retiree, la grille porte la reponse")
     # V141 A.3.1 BUG #4 — `_phase = "G"` préservé si Phase G failed (observability)
 
-    if force_sql and not enrichment_context:
+    if force_sql and (not enrichment_context or enrichment_context.startswith(_SQL_NODATA_GUARD_PREFIX)):
         logger.warning(
             f"{_lp} Phase SQL echouee avec filtre temporel, "
             f"PAS de fallback Phase 3 (evite stats all-time incorrectes) | "

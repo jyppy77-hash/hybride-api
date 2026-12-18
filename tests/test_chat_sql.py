@@ -185,6 +185,24 @@ class TestEnsureLimit:
         assert "LIMIT 20" in result
         assert "LIMIT 30" not in result
 
+    def test_085_subquery_limits_untouched(self):
+        """1.6.085 (PC-3) — LIMIT de sous-requete intact ; LIMIT 20 ajoute au niveau 0."""
+        sql = ("SELECT COUNT(*) FROM ((SELECT boule_1 AS num FROM tirages ORDER BY date_de_tirage DESC LIMIT 200) "
+               "UNION ALL (SELECT boule_2 FROM tirages ORDER BY date_de_tirage DESC LIMIT 200)) t")
+        result = _ensure_limit(sql)
+        assert result == sql + " LIMIT 20"
+        assert result.count("LIMIT 200") == 2
+
+    def test_085_top_level_capped_subquery_kept(self):
+        """1.6.085 (PC-3) — seul le LIMIT de niveau 0 est plafonne."""
+        sql = "SELECT * FROM (SELECT * FROM tirages ORDER BY date_de_tirage DESC LIMIT 100) t LIMIT 50"
+        assert _ensure_limit(sql) == sql.replace("t LIMIT 50", "t LIMIT 20")
+
+    def test_085_limit_in_literal_ignored(self):
+        """1.6.085 (PC-3) — un « LIMIT » dans un litteral n'est pas une clause."""
+        sql = "SELECT 'LIMIT 500' AS x FROM tirages"
+        assert _ensure_limit(sql) == sql + " LIMIT 20"
+
     def test_v111_adds_limit_20_when_absent(self):
         """_ensure_limit adds LIMIT 20 when no LIMIT clause exists."""
         sql = "SELECT date_de_tirage, boule_1 FROM tirages ORDER BY date_de_tirage DESC"
@@ -443,6 +461,30 @@ class TestGenerateSqlNonSqlGuard:
             from services.chat_sql import _generate_sql
             result = await _generate_sql("bonjour", MagicMock(), "fake-key")
         assert result == "NO_SQL"
+
+    @pytest.mark.asyncio
+    async def test_allows_parenthesized_select(self, mock_vertex_client):
+        """1.6.085 (PC-1) — une tete parenthesee (UNION ALL de branches) passe."""
+        sql = ("(SELECT date_de_tirage FROM tirages ORDER BY date_de_tirage DESC LIMIT 5) "
+               "UNION ALL (SELECT date_de_tirage FROM tirages ORDER BY date_de_tirage LIMIT 5)")
+        with mock_vertex_client() as vc, \
+             patch("services.chat_sql.load_prompt", return_value="prompt"):
+            vc.set_response(text=sql)
+            from services.chat_sql import _generate_sql
+            result = await _generate_sql("test", MagicMock(), "fake-key")
+        assert result == sql
+
+    @pytest.mark.asyncio
+    async def test_with_is_coerced_to_no_sql(self, mock_vertex_client):
+        """1.6.085 (D4) — WITH (CTE) refuse : NO_SQL, cause SqlNoSqlCoerced."""
+        box = {}
+        with mock_vertex_client() as vc, \
+             patch("services.chat_sql.load_prompt", return_value="prompt"):
+            vc.set_response(text="WITH t AS (SELECT boule_1 FROM tirages) SELECT * FROM t")
+            from services.chat_sql import _generate_sql
+            result = await _generate_sql("test", MagicMock(), "fake-key", failure_box=box)
+        assert result == "NO_SQL"
+        assert box.get("cause") == "SqlNoSqlCoerced"
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -990,9 +1032,10 @@ def _prompt_sql_corpus():
         i = 0
         while i < len(lines):
             line = lines[i]
-            if line.startswith("SELECT"):
+            # 1.6.085 (PC-1) — un exemple peut commencer par une ou plusieurs parentheses ouvrantes
+            if line.lstrip("(").startswith("SELECT"):
                 cases.append((f"{path.relative_to(root)}:{i + 1}", line.strip(), allowed))
-            elif line.lstrip().startswith("SELECT") and line[:1].isspace():
+            elif line.lstrip().lstrip("(").startswith("SELECT") and line[:1].isspace():
                 start, block = i, [line.strip()]
                 while i + 1 < len(lines) and lines[i + 1][:1].isspace() and lines[i + 1].strip():
                     i += 1
@@ -1014,6 +1057,13 @@ class TestPromptSqlCorpus155:
     @pytest.mark.parametrize("where,sql,allowed", _CORPUS, ids=[c[0] for c in _CORPUS])
     def test_prompt_example_still_accepted(self, where, sql, allowed):
         assert _validate_sql(sql, allowed_tables=allowed) is True, where
+
+    def test_no_example_with_order_or_limit_before_union(self):
+        """1.6.085 (PC-1) — aucun exemple ne place ORDER BY / LIMIT de niveau 0 avant un UNION de niveau 0."""
+        from services.base_chat_sql import _validate_sql_reason
+        bad = [c[0] for c in _CORPUS
+               if _validate_sql_reason(c[1], allowed_tables=c[2]) == "SqlRejectedUnionOrder"]
+        assert bad == []
 
 
 # ═══════════════════════════════════════════════════════════════════════

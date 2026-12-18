@@ -440,7 +440,8 @@ async def test_tg_429_then_success(game, mock_vertex_client, caplog):
     env.breaker._record_failure.assert_not_called()
     env.breaker._record_success.assert_called_once()
     env.track_err.assert_not_called()
-    assert box == {}
+    # 1.6.085 (PC-5) — aucune cause d'échec ; la clé "reject_cause" (validateur) peut exister (SQL Loto sur EM)
+    assert "cause" not in box
     prefix = _GAMES[game][3]
     assert f"{prefix} [V129_1_RETRY] attempt=1/1 429, backoff=2.5s" in caplog.text
     assert env.timeouts[0] == 8.0

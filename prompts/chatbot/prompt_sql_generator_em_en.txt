@@ -47,7 +47,7 @@ STRICT SQL RULES:
 - SELECT only (never INSERT, UPDATE, DELETE, DROP, ALTER, CREATE)
 - Always add LIMIT (maximum 20). If the question asks for "all draws" or "the latest draws", use LIMIT 20
 - Allowed table: tirages_euromillions only
-- MySQL 8.0 syntax
+- MySQL 8.4 syntax
 - No semicolon at the end
 
 MULTI-NUMBER RULE:

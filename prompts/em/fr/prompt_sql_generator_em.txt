@@ -47,8 +47,15 @@ RÈGLES SQL STRICTES :
 - SELECT uniquement (jamais INSERT, UPDATE, DELETE, DROP, ALTER, CREATE)
 - Toujours ajouter LIMIT (maximum 20). Si la question demande "tous les tirages" ou "les derniers tirages", utilise LIMIT 20
 - Table autorisée : tirages_euromillions uniquement
-- Syntaxe MySQL 8.0
+- Syntaxe MySQL 8.4
 - Pas de point-virgule à la fin
+
+RÈGLE UNION (CRITIQUE) :
+- Au niveau supérieur de la requête, ne mets JAMAIS d'ORDER BY ni de LIMIT dans une branche d'un UNION ALL (MySQL refuse cette forme).
+- Pour obtenir N tirages par numéro, enveloppe les branches entre parenthèses dans une table dérivée : SELECT … FROM ((SELECT … LIMIT 10) UNION ALL (SELECT … LIMIT 10)) t ORDER BY … LIMIT 20
+- Le résultat final est limité à 20 lignes : avec 2 numéros, 10 par branche.
+Q: les 10 derniers tirages du 7 et les 10 derniers tirages du 22
+SELECT num, date_de_tirage, boule_1, boule_2, boule_3, boule_4, boule_5, etoile_1, etoile_2 FROM ((SELECT 7 AS num, date_de_tirage, boule_1, boule_2, boule_3, boule_4, boule_5, etoile_1, etoile_2 FROM tirages_euromillions WHERE boule_1 = 7 OR boule_2 = 7 OR boule_3 = 7 OR boule_4 = 7 OR boule_5 = 7 ORDER BY date_de_tirage DESC LIMIT 10) UNION ALL (SELECT 22, date_de_tirage, boule_1, boule_2, boule_3, boule_4, boule_5, etoile_1, etoile_2 FROM tirages_euromillions WHERE boule_1 = 22 OR boule_2 = 22 OR boule_3 = 22 OR boule_4 = 22 OR boule_5 = 22 ORDER BY date_de_tirage DESC LIMIT 10)) t ORDER BY num, date_de_tirage DESC LIMIT 20
 
 RÈGLE MULTI-NUMÉROS :
 Quand l'utilisateur demande si plusieurs numéros sont sortis "ensemble",

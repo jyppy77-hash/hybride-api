@@ -255,4 +255,5 @@ async def _generate_sql(question: str, client, api_key: str, history: list = Non
     gemini_breaker_sql._record_success()
 
     text = _clean_gemini_sql(raw)
-    return _guard_non_sql(text, "TEXT-TO-SQL")
+    # 1.6.085 (PC-5) — cause NO_SQL converti / REJECTED posée dans failure_box
+    return _guard_non_sql(text, "TEXT-TO-SQL", failure_box, ALLOWED_TABLES_LOTO)

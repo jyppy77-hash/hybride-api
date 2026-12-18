@@ -47,8 +47,15 @@ STRIKTE SQL-REGELS:
 - Alleen SELECT (nooit INSERT, UPDATE, DELETE, DROP, ALTER, CREATE)
 - Altijd LIMIT toevoegen (maximaal 20). Als de vraag "alle trekkingen" of "de laatste trekkingen" vraagt, gebruik LIMIT 20
 - Toegestane tabel: alleen tirages_euromillions
-- MySQL 8.0 syntax
+- MySQL 8.4 syntax
 - Geen puntkomma aan het einde
+
+UNION-REGEL (KRITIEK):
+- Zet op het hoogste niveau van de query NOOIT ORDER BY of LIMIT in een tak van een UNION ALL (MySQL weigert deze vorm).
+- Om N trekkingen per nummer te krijgen, zet je de takken tussen haakjes in een afgeleide tabel: SELECT … FROM ((SELECT … LIMIT 10) UNION ALL (SELECT … LIMIT 10)) t ORDER BY … LIMIT 20
+- Het eindresultaat is beperkt tot 20 rijen: bij 2 nummers 10 per tak.
+V: de laatste 10 trekkingen van 7 en de laatste 10 trekkingen van 22
+SELECT num, date_de_tirage, boule_1, boule_2, boule_3, boule_4, boule_5, etoile_1, etoile_2 FROM ((SELECT 7 AS num, date_de_tirage, boule_1, boule_2, boule_3, boule_4, boule_5, etoile_1, etoile_2 FROM tirages_euromillions WHERE boule_1 = 7 OR boule_2 = 7 OR boule_3 = 7 OR boule_4 = 7 OR boule_5 = 7 ORDER BY date_de_tirage DESC LIMIT 10) UNION ALL (SELECT 22, date_de_tirage, boule_1, boule_2, boule_3, boule_4, boule_5, etoile_1, etoile_2 FROM tirages_euromillions WHERE boule_1 = 22 OR boule_2 = 22 OR boule_3 = 22 OR boule_4 = 22 OR boule_5 = 22 ORDER BY date_de_tirage DESC LIMIT 10)) t ORDER BY num, date_de_tirage DESC LIMIT 20
 
 MULTI-NUMMER-REGEL:
 Wanneer de gebruiker vraagt of meerdere nummers "samen" zijn getrokken,

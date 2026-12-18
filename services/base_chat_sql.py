@@ -133,6 +133,31 @@ _SQL_UNAVAILABLE_MESSAGES = {
           "Probeer het over een paar minuten opnieuw.",
 }
 
+# 1.6.085 (PC-4, Q1 option a) — garde après NO_SQL / REJECTED : aucune donnée calculée. Balise longue
+# « [RÉSULTAT SQL — … ] » d'un seul tenant (retirée par _INTERNAL_TAGS_PATTERNS si elle fuit ; jamais
+# comptée par le plafond de session, qui cherche « [RÉSULTAT SQL] »). Limitée aux statistiques.
+_SQL_NODATA_GUARD_PREFIX = "[RÉSULTAT SQL — "
+_SQL_NODATA_GUARDS = {
+    "fr": _SQL_NODATA_GUARD_PREFIX + "aucune donnée calculée pour cette question : ne cite aucune fréquence, "
+          "aucun écart, aucune date ni aucun numéro de tirage qui ne figure pas dans un bloc de données. "
+          "Les réponses générales sur le site ou le moteur restent possibles.]",
+    "en": _SQL_NODATA_GUARD_PREFIX + "no data was computed for this question: do not cite any frequency, "
+          "gap, date or draw number that does not appear in a data block. "
+          "General answers about the site or the engine remain possible.]",
+    "es": _SQL_NODATA_GUARD_PREFIX + "no se ha calculado ningún dato para esta pregunta: no cites ninguna "
+          "frecuencia, ningún intervalo, ninguna fecha ni ningún número de sorteo que no figure en un bloque "
+          "de datos. Las respuestas generales sobre el sitio o el motor siguen siendo posibles.]",
+    "pt": _SQL_NODATA_GUARD_PREFIX + "nenhum dado foi calculado para esta pergunta: não cites nenhuma "
+          "frequência, nenhum intervalo, nenhuma data nem nenhum número de sorteio que não figure num bloco "
+          "de dados. As respostas gerais sobre o site ou o motor continuam possíveis.]",
+    "de": _SQL_NODATA_GUARD_PREFIX + "für diese Frage wurden keine Daten berechnet: nenne keine Häufigkeit, "
+          "keinen Abstand, kein Datum und keine Ziehungszahl, die nicht in einem Datenblock steht. "
+          "Allgemeine Antworten zur Website oder zum Motor bleiben möglich.]",
+    "nl": _SQL_NODATA_GUARD_PREFIX + "voor deze vraag zijn geen gegevens berekend: noem geen frequentie, "
+          "geen tussenpoos, geen datum en geen trekkingsnummer dat niet in een gegevensblok staat. "
+          "Algemene antwoorden over de site of de motor blijven mogelijk.]",
+}
+
 # F01 V82: Whitelist tables autorisees par game (defense semantique Gemini)
 ALLOWED_TABLES_LOTO = frozenset({"tirages"})
 ALLOWED_TABLES_EM = frozenset({"tirages_euromillions"})
@@ -266,11 +291,38 @@ def _validate_sql(sql: str, *, allowed_tables: frozenset[str]) -> bool:
     Args:
         sql: SQL string to validate.
         allowed_tables: only these table names are permitted after FROM/JOIN (required).
+    1.6.085 : delegue a _validate_sql_reason (None = valide) ; booleen et appelants inchanges.
+    """
+    return _validate_sql_reason(sql, allowed_tables=allowed_tables) is None
+
+
+# 1.6.085 (PC-1) — ORDER BY / LIMIT de niveau 0 places avant un UNION de niveau 0 (forme de la 1064)
+_UNION_KW_RE = re.compile(r"\bUNION\b", re.IGNORECASE)
+_ORDER_LIMIT_KW_RE = re.compile(r"\b(?:ORDER\s+BY|LIMIT)\b", re.IGNORECASE)
+
+
+def _paren_balanced(s: str) -> bool:
+    """1.6.085 (PC-6 partiel) — parentheses equilibrees (s sans litteraux) : jamais < 0, 0 a la fin."""
+    depth = 0
+    for ch in s:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth < 0:
+                return False
+    return depth == 0
+
+
+def _validate_sql_reason(sql: str, *, allowed_tables: frozenset[str]) -> str | None:
+    """1.6.085 (PC-5) — None si le SQL est valide, sinon la cause du rejet (error_detail de REJECTED) :
+    SqlRejectedLength, SqlRejectedMultiline, SqlRejectedForbidden (;, commentaires, mots interdits, UNION nu),
+    SqlRejectedParen, SqlRejectedUnionOrder, SqlRejectedTable, SqlRejectedOther (tete, nombre de SELECT).
     """
     if not sql:
-        return False
+        return "SqlRejectedLength"
     if len(sql) > 1000:
-        return False
+        return "SqlRejectedLength"
 
     # F03 V82: guard multi-statement par newline (defense-in-depth)
     lines = [ln.strip() for ln in sql.strip().splitlines() if ln.strip()]
@@ -278,55 +330,68 @@ def _validate_sql(sql: str, *, allowed_tables: frozenset[str]) -> bool:
         joined = " ".join(lines)
         if not re.search(r"\bUNION\s+ALL\b", joined, re.IGNORECASE):
             logger.warning("[TEXT2SQL] Multi-statement SQL detected (newline): %s", sql[:200])
-            return False
+            return "SqlRejectedMultiline"
         sql = joined  # normalise en une seule ligne pour la suite
 
     upper = sql.strip().upper()
-    if not upper.startswith("SELECT"):
-        return False
+    # 1.6.085 (PC-1, D4) — tete SELECT, eventuellement precedee de parentheses ouvrantes ; WITH refuse
+    if not _SELECT_START_RE.match(upper):
+        return "SqlRejectedOther"
     if ";" in sql:
-        return False
+        return "SqlRejectedForbidden"
     if "--" in sql or "/*" in sql:
-        return False
+        return "SqlRejectedForbidden"
     # F01 V84: MySQL-style # comment (defense-in-depth — mitigated by readonly pool)
     if "#" in sql:
         logger.warning("[TEXT2SQL] SQL comment # detected: %s", sql[:200])
-        return False
+        return "SqlRejectedForbidden"
     for kw in _SQL_FORBIDDEN:
         if kw in upper:
-            return False
+            return "SqlRejectedForbidden"
     # UNION ALL is legitimate (frequency counting via unpivot).
     # Bare UNION (without ALL) is blocked as potential injection vector.
     if "UNION" in upper and "UNION ALL" not in upper:
-        return False
+        return "SqlRejectedForbidden"
     # Defense-in-depth: block deeply nested subqueries.
     # UNION ALL unpivot legitimately uses up to 8 SELECTs (1 outer + 5 boules + 2 etoiles).
     # Threshold at 10 blocks pathological nesting while allowing all valid patterns.
     if upper.count("SELECT") > 10:
-        return False
+        return "SqlRejectedOther"
+
+    no_literals = _STRING_LIT_RE.sub("''", sql)
+    # 1.6.085 (PC-6 partiel) — parentheses desequilibrees (SQL tronque) : REJECTED au lieu d'une 1064
+    if not _paren_balanced(no_literals):
+        logger.warning("[TEXT2SQL] Unbalanced parentheses: %s", sql[:200])
+        return "SqlRejectedParen"
+    # 1.6.085 (PC-1) — ORDER BY / LIMIT de niveau 0 avant un UNION de niveau 0 : forme de la 1064
+    depth = _depths(no_literals)
+    top_unions = [m.start() for m in _UNION_KW_RE.finditer(no_literals) if depth[m.start()] == 0]
+    if top_unions and any(depth[m.start()] == 0 and m.start() < top_unions[-1]
+                          for m in _ORDER_LIMIT_KW_RE.finditer(no_literals)):
+        logger.warning("[TEXT2SQL] ORDER BY/LIMIT before top-level UNION: %s", sql[:200])
+        return "SqlRejectedUnionOrder"
 
     # F01 V82: whitelist tables — reject if SQL references unauthorized tables
     # 1.6.055: toutes les tables (virgules, JOIN, sous-requetes), fail-closed
-    no_literals = _STRING_LIT_RE.sub("''", sql)
     if _SCHEMA_REF_RE.search(no_literals):
         logger.warning("[TEXT2SQL] Schema-qualified reference: %s", sql[:200])
-        return False
+        return "SqlRejectedTable"
     if _TABLE_STMT_RE.search(no_literals):
         logger.warning("[TEXT2SQL] TABLE statement rejected: %s", sql[:200])
-        return False
+        return "SqlRejectedTable"
     tables_found = _extract_tables(sql)
     if tables_found is None:
         logger.warning("[TEXT2SQL] Unparseable FROM clause: %s", sql[:200])
-        return False
+        return "SqlRejectedTable"
     if not tables_found:
         logger.warning("[TEXT2SQL] No FROM clause found in SQL: %s", sql[:200])
-        return False
+        return "SqlRejectedTable"
     for tbl in tables_found:
         if tbl.lower() not in {t.lower() for t in allowed_tables}:
             logger.warning("[TEXT2SQL] Unauthorized table '%s' in SQL: %s", tbl, sql[:200])
-            return False
+            return "SqlRejectedTable"
 
-    return True
+    return None
 
 
 # S03 V94: regex to extract and cap existing LIMIT value
@@ -337,8 +402,15 @@ _LIMIT_RE = re.compile(
 
 
 def _ensure_limit(sql: str, max_limit: int = 20) -> str:
-    """Ajoute LIMIT si absent, plafonne a max_limit si present."""
-    m = _LIMIT_RE.search(sql)
+    """Ajoute LIMIT si absent, plafonne a max_limit si present.
+
+    1.6.085 (PC-3) — seul le LIMIT de profondeur 0 (hors litteraux) compte : les sous-requetes
+    ne sont jamais modifiees ; sans LIMIT de niveau 0, « LIMIT max_limit » est ajoute en fin. Idempotent.
+    """
+    # litteraux masques a longueur egale : les positions restent celles de sql
+    masked = _STRING_LIT_RE.sub(lambda lit: "_" * len(lit.group(0)), sql)
+    depth = _depths(masked)
+    m = next((x for x in _LIMIT_RE.finditer(masked) if depth[x.start()] == 0), None)
     if not m:
         return sql.rstrip() + f" LIMIT {max_limit}"
     # LIMIT offset, count (MySQL syntax) → cap count (group 2)
@@ -400,11 +472,23 @@ def _build_gemini_sql_contents(question: str, history: list = None) -> list:
 # Gemini call for SQL generation (shared Loto + EM)
 # ────────────────────────────────────────────
 
-def _guard_non_sql(text: str, log_prefix: str) -> str | None:
-    """Reject if Gemini returned natural language instead of SQL. Returns cleaned text or 'NO_SQL'."""
-    if text and text.upper() != "NO_SQL" and not text.upper().startswith("SELECT"):
+def _guard_non_sql(text: str, log_prefix: str, failure_box: dict | None = None,
+                   allowed_tables: frozenset[str] | None = None) -> str | None:
+    """Reject if Gemini returned natural language instead of SQL. Returns cleaned text or 'NO_SQL'.
+
+    1.6.085 (PC-1, D4) — tete SELECT eventuellement precedee de parentheses ouvrantes ; WITH → NO_SQL.
+    1.6.085 (PC-5) — failure_box : "SqlNoSqlCoerced" si la sortie est convertie (un NO_SQL rendu tel quel
+    n'a pas de cause) ; avec allowed_tables, "reject_cause" = cause de rejet du validateur (REJECTED).
+    """
+    if text and text.upper() != "NO_SQL" and not _SELECT_START_RE.match(text):
         logger.warning("[%s] Non-SQL output rejected: %s", log_prefix, text[:100])
+        if failure_box is not None:
+            failure_box.setdefault("cause", "SqlNoSqlCoerced")
         return "NO_SQL"
+    if text and text.upper() != "NO_SQL" and failure_box is not None and allowed_tables is not None:
+        reason = _validate_sql_reason(text, allowed_tables=allowed_tables)
+        if reason:
+            failure_box["reject_cause"] = reason
     return text
 
 

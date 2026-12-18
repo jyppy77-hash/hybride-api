@@ -47,8 +47,15 @@ REGLAS SQL ESTRICTAS:
 - Solo SELECT (nunca INSERT, UPDATE, DELETE, DROP, ALTER, CREATE)
 - Siempre añadir LIMIT (máximo 20). Si la pregunta pide "todos los sorteos" o "los últimos sorteos", usa LIMIT 20
 - Tabla permitida: tirages_euromillions únicamente
-- Sintaxis MySQL 8.0
+- Sintaxis MySQL 8.4
 - Sin punto y coma al final
+
+REGLA UNION (CRÍTICA):
+- En el nivel superior de la consulta, NUNCA pongas ORDER BY ni LIMIT dentro de una rama de un UNION ALL (MySQL rechaza esta forma).
+- Para obtener N sorteos por número, envuelve las ramas entre paréntesis dentro de una tabla derivada: SELECT … FROM ((SELECT … LIMIT 10) UNION ALL (SELECT … LIMIT 10)) t ORDER BY … LIMIT 20
+- El resultado final está limitado a 20 filas: con 2 números, 10 por rama.
+P: los 10 últimos sorteos del 7 y los 10 últimos sorteos del 22
+SELECT num, date_de_tirage, boule_1, boule_2, boule_3, boule_4, boule_5, etoile_1, etoile_2 FROM ((SELECT 7 AS num, date_de_tirage, boule_1, boule_2, boule_3, boule_4, boule_5, etoile_1, etoile_2 FROM tirages_euromillions WHERE boule_1 = 7 OR boule_2 = 7 OR boule_3 = 7 OR boule_4 = 7 OR boule_5 = 7 ORDER BY date_de_tirage DESC LIMIT 10) UNION ALL (SELECT 22, date_de_tirage, boule_1, boule_2, boule_3, boule_4, boule_5, etoile_1, etoile_2 FROM tirages_euromillions WHERE boule_1 = 22 OR boule_2 = 22 OR boule_3 = 22 OR boule_4 = 22 OR boule_5 = 22 ORDER BY date_de_tirage DESC LIMIT 10)) t ORDER BY num, date_de_tirage DESC LIMIT 20
 
 REGLA MULTI-NÚMERO:
 Cuando el usuario pregunta si varios números salieron "juntos",
