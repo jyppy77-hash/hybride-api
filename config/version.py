@@ -5,6 +5,22 @@ Tous les fichiers du projet DOIVENT importer depuis ce module.
 import os
 from datetime import date
 
+# LOT 1.6.086 - cosmetique (inventaire P1 du 19/12, decisions Jyppy Q1 a Q8, puis option B et pause du 19/12).
+# Carte du haut des deux accueils (/accueil Loto, accueil EM 6 langues) : mascotte du 084 en <picture>, WebP
+# refaits a partir du PNG (hybride-mascotte-480 / -640.webp, transparence conservee, ?v=1), repli
+# hybride-chatbot-lotoia.png?v=2, width/height 640x542, border-radius retire ; C1 : flex-shrink et order
+# portes par .pedagogy-card > picture. Section du bas "Moteur HYBRIDE" : derives 480x320 / 960x640 des
+# masters valides (hybride-loto-*, hybride-em-*, ?v=1, srcset + sizes) a la place d'og-image affichee ;
+# og:image / twitter:image et fichiers og-image.* inchanges ; EM : mise en page portee par
+# .hybride-visual > picture. Anciens hybride-chatbot-lotoia .webp / .jpg intacts, non references par les
+# accueils. Index (launcher) : intro V2 inchangee a l'octet. Rideaux index <-> modules (regle Jyppy R1 a R6) :
+# ui/static/rideaux.js (?v=1) ferme (#0a0e1a, 1.3s) au clic sur une carte de l'index ou sur un lien "/" ou
+# "/{lang}" d'une page module, tient 0.5s rideaux fermes (HOLD_MS), pose le marqueur sessionStorage
+# lotoia_rideau puis navigue ; les 3 pages d'arrivee (index, /accueil, accueil EM) lisent le marqueur
+# (< 15 s) dans le <head>, voilent la page (filet CSS 2.5s) et ouvrent ; retour index sans intro V2 ;
+# reduced-motion, modificateurs, clic milieu et bfcache sans rideau. Aucun prompt, aucun .po.
+# VERSION_DATE 2026-12-19.
+
 # LOT 1.6.085 - Text-to-SQL (audit P1 du 15/12, decisions Jyppy D2 a D4 et Q1 a Q4). Validateur : tete
 # parenthesee acceptee, WITH refuse, ORDER BY / LIMIT avant UNION de niveau 0 refuses, parentheses
 # desequilibrees refusees ; _ensure_limit au niveau 0 seulement ; causes SqlNoSqlCoerced / SqlRejected* dans
@@ -591,9 +607,9 @@ from datetime import date
 # V141 A.4 UX Fixes (Release 1.6.029, 13/05/2026) — rappel :
 #   Fix 1 rating popup 3 tiers (low 1-2 obligatoire / mid / high optionnels) sur 7 widgets +
 #   Fix 2 Phase OUT_OF_SCOPE_LOTTERY 25 patterns + cross-sell EM↔Loto + defense-in-depth Phase A.
-APP_VERSION = "1.6.085"
+APP_VERSION = "1.6.086"
 APP_NAME = "LotoIA"
-VERSION_DATE = "2026-12-18"
+VERSION_DATE = "2026-12-19"
 
 # Sitemap lastmod — auto-generated at import time (= deploy time on Cloud Run).
 # Override via DEPLOY_DATE env var in CI/CD if needed.

@@ -660,7 +660,8 @@ _PRIVACY_NORMALIZED_MD5 = {
     # 1.6.080 : 8ac97016c3228aa9211ff1329dfb2aaf → 9261166f060d8b19de0c9c1ce46d403b (seul écart : contact-form.js ?v=4 → ?v=5, D13)
     # 1.6.084 : 9261166f... -> cd20b73d... (seuls ecarts : style.css ?v=17, rating-popup.css ?v=15,
     # script de theme inline en tete de <body> ; app-version v1.6.084, neutralisee par la normalisation)
-    "ui/politique-confidentialite.html": "cd20b73d17332c8eeae0ad73856db0be",
+    # 1.6.086 : + balise rideaux.js avant </body>, texte de la politique inchangé (cd20b73d... -> 86a063d4...)
+    "ui/politique-confidentialite.html": "86a063d41aa08787e4848bc33b7feb8a",
     "ui/templates/em/confidentialite.html": "08a88577a20ce0d5b1a513847085620f",
 }
 

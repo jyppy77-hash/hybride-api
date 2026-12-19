@@ -615,5 +615,6 @@ class TestChatPrompts:
 def test_version_exact():
     """Phase A bis (point 6) — version épinglée pour le lot en cours (date revue au prompt B)."""
     from config.version import APP_VERSION, VERSION_DATE
-    assert APP_VERSION == "1.6.085"
-    assert VERSION_DATE == "2026-12-18"
+    # 1.6.086 : version en plancher (comme les tests des lots precedents)
+    assert tuple(int(p) for p in APP_VERSION.split(".")) >= (1, 6, 85)
+    assert VERSION_DATE >= "2026-12-18"

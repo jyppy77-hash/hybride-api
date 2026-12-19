@@ -78,8 +78,10 @@ EXPECTED_CHANCE5 = [2, 9, 7, 4, 3]
 # normalisé « ?v=* » ; seule ligne modifiée (squelette avec cette référence neutralisée = ancien golden 78d9654a…).
 # 1.6.084 : script de theme inline en tete de <body> -> 2 noeuds de plus (<script> et </script>) ;
 # ancien golden 3cede99bcd147e0029110eae9a63dfa2 / 686.
-GOLDEN_SKELETON_MD5 = "cadce07b237d0c9b345a4dbcf91c6434"
-GOLDEN_SKELETON_LEN = 688
+# 1.6.086 : + balise rideaux.js avant </body> -> 2 noeuds de plus (<script defer src=rideaux.js> et </script>) ;
+# ancien golden cadce07b237d0c9b345a4dbcf91c6434 / 688.
+GOLDEN_SKELETON_MD5 = "c3a24bf3924e66cd3dd36b3366d66b44"
+GOLDEN_SKELETON_LEN = 690
 GOLDEN_HEAD_SEGMENT_MD5 = "58d81a3338fd9e1ab066f79ebbc8bfc5"
 GOLDEN_TITLE = "<title>Numéros Loto les Plus Sortis depuis 2019 | LotoIA</title>"
 GOLDEN_META_DESC = ('<meta name="description" content="Quels sont les numéros du Loto les plus sortis ? '

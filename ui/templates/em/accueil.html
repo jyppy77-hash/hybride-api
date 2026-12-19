@@ -79,6 +79,9 @@
       ]
     }
     </script>
+    <!-- 1.6.086 : ouverture des rideaux a l'arrivee (marqueur de session de moins de 15 s, voile anti-flash, filet CSS 2.5s) -->
+    <script>(function(){var k='lotoia_rideau',v=null;try{v=sessionStorage.getItem(k);if(v!==null)sessionStorage.removeItem(k);}catch(e){return;}if(v===null)return;var s=v.split('|');if(s.length!==2||s[1]!=='module')return;var d=Date.now()-Number(s[0]);if(!(d>=0&&d<15000))return;if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;window.__lotoiaRideauT0=Date.now();document.documentElement.classList.add('lotoia-rideau');})();</script>
+    <style>html.lotoia-rideau::after{content:"";position:fixed;inset:0;z-index:99998;background:#0a0e1a;animation:lotoiaVoile 1ms linear 2.5s forwards}@keyframes lotoiaVoile{to{visibility:hidden}}</style>
 {% endblock %}
 
 {% block head_end %}
@@ -297,8 +300,12 @@
             min-width: 0;
         }
 
-        .lotoia-hybride-inline {
+        .pedagogy-card > picture {
             flex-shrink: 0;
+        }
+
+        .lotoia-hybride-inline {
+            display: block;
             width: 240px;
             height: auto;
         }
@@ -493,6 +500,13 @@
             justify-content: center;
         }
 
+        /* L'image du bas est dans un <picture> : c'est lui l'element flex de .hybride-visual */
+        .hybride-visual > picture {
+            display: block;
+            width: 100%;
+            max-width: 340px;
+        }
+
         .hybride-image {
             width: 100%;
             height: auto;
@@ -630,10 +644,13 @@
                 align-items: center;
             }
 
-            .lotoia-hybride-inline {
+            .pedagogy-card > picture {
                 order: -1;
-                width: 150px;
                 margin-bottom: 12px;
+            }
+
+            .lotoia-hybride-inline {
+                width: 150px;
             }
 
             .pedagogy-card .pedagogy-title {
@@ -654,9 +671,13 @@
                 order: -1;
             }
 
-            .hybride-image {
+            .hybride-visual > picture {
                 max-width: 280px;
                 margin: 0 auto;
+            }
+
+            .hybride-image {
+                max-width: 280px;
             }
 
             .hybride-features li {
@@ -750,12 +771,15 @@
                         {{ _('Chaque grille est évaluée selon des critères objectifs : équilibre pair/impair, répartition des numéros chauds et froids, écarts statistiques et indice de convergence. Ces indicateurs reposent uniquement sur l\'observation des tirages passés. Plage de jeu : 5 numéros de 1 à 50, 2 étoiles de 1 à 12.') }}
                     </p>
                 </div>
-                <img src="/static/hybride-chatbot-lotoia.png?v=2"
-                     alt="{{ _('Hybride – assistant pédagogique LotoIA') }}"
-                     class="lotoia-hybride-inline"
-                     loading="lazy"
-                     width="240"
-                     height="240">
+                <picture>
+                    <source type="image/webp" srcset="/static/hybride-mascotte-480.webp?v=1 480w, /static/hybride-mascotte-640.webp?v=1 640w" sizes="(max-width: 768px) 150px, 240px">
+                    <img src="/static/hybride-chatbot-lotoia.png?v=2"
+                         alt="{{ _('Hybride – assistant pédagogique LotoIA') }}"
+                         class="lotoia-hybride-inline"
+                         loading="lazy"
+                         width="640"
+                         height="542">
+                </picture>
             </div>
         </section>
 
@@ -790,12 +814,17 @@
                         </div>
                     </div>
                     <div class="hybride-visual">
-                        <img src="/static/og-image.jpg"
-                             alt="{{ _('Moteur HYBRIDE - Analyse statistique de l\'EuroMillions') }}"
-                             class="hybride-image"
-                             loading="lazy"
-                             width="1200"
-                             height="630">
+                        <picture>
+                            <source type="image/webp" srcset="/static/hybride-em-480.webp?v=1 480w, /static/hybride-em-960.webp?v=1 960w" sizes="(max-width: 354px) calc(100vw - 96px), (max-width: 768px) 258px, 318px">
+                            <img src="/static/hybride-em-480.jpg?v=1"
+                                 srcset="/static/hybride-em-480.jpg?v=1 480w, /static/hybride-em-960.jpg?v=1 960w"
+                                 sizes="(max-width: 354px) calc(100vw - 96px), (max-width: 768px) 258px, 318px"
+                                 alt="{{ _('Moteur HYBRIDE - Analyse statistique de l\'EuroMillions') }}"
+                                 class="hybride-image"
+                                 loading="lazy"
+                                 width="480"
+                                 height="320">
+                        </picture>
                     </div>
                 </div>
             </div>

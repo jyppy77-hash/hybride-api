@@ -490,6 +490,9 @@
       "description": {{ _("Plateforme d'analyse statistique du Loto et de l'EuroMillions par intelligence artificielle")|tojson }}
     }
     </script>
+    <!-- 1.6.086 : ouverture des rideaux a l'arrivee (marqueur de session de moins de 15 s, voile anti-flash, filet CSS 2.5s) -->
+    <script>(function(){var k='lotoia_rideau',v=null;try{v=sessionStorage.getItem(k);if(v!==null)sessionStorage.removeItem(k);}catch(e){return;}if(v===null)return;var s=v.split('|');if(s.length!==2||s[1]!=='index')return;var d=Date.now()-Number(s[0]);if(!(d>=0&&d<15000))return;try{sessionStorage.setItem('lotoia_intro_seen','1');}catch(e){}if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;window.__lotoiaRideauT0=Date.now();document.documentElement.classList.add('lotoia-rideau');})();</script>
+    <style>html.lotoia-rideau::after{content:"";position:fixed;inset:0;z-index:99998;background:#0a0e1a;animation:lotoiaVoile 1ms linear 2.5s forwards}@keyframes lotoiaVoile{to{visibility:hidden}}</style>
 </head>
 <body>
     <div class="launcher-container">
@@ -657,5 +660,6 @@
       },4000);
     })();
     </script>
+    <script defer src="/ui/static/rideaux.js?v=1" data-version="{{ app_version }}"></script>
 </body>
 </html>
