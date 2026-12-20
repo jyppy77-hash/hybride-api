@@ -723,5 +723,6 @@ def test_t9_em_accueil_rendered_loads_once(client, lang):
 def test_t6_version_exact():
     from config.version import APP_VERSION, VERSION_DATE
     # C4 : version exacte du lot actif ; date revue au B1 si le push glisse
-    assert APP_VERSION == "1.6.086"
-    assert VERSION_DATE == "2026-12-19"
+    # 1.6.087 : version en plancher (comme les tests des lots precedents)
+    assert tuple(int(p) for p in APP_VERSION.split(".")) >= (1, 6, 86)
+    assert VERSION_DATE >= "2026-12-19"

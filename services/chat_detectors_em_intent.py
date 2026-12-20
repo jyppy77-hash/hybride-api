@@ -68,6 +68,22 @@ def _is_star_query(lower: str) -> bool:
     return bool(_STAR_QUERY_RE.search(lower))
 
 
+# Lot 1.6.087 (D4) — étoile désignée APRÈS le nombre, deux formes seulement : FR « le N en étoile »,
+# NL « N als ster ». Dans la plage (1-12) → étoile N ; hors plage → voie hors plage étoile
+# (_detect_out_of_range_em), jamais la boule N.
+_STAR_AFTER_NUM_RE = re.compile(r'\b(\d{1,3})\s+(?:en\s+[eé]toile|als\s+ster)\b')
+# Lot 1.6.087 (D2) — « étoile N », « star N », « ster N »… : même motif que la branche étoile de _detect_numero_em
+_STAR_CITED_RE = re.compile(r'(?:num[eé]ro\s+)?' + _STAR_RE + r'\s+(\d{1,2})')
+
+
+def _cited_star_number(message: str):
+    """Lot 1.6.087 (D2) — numéro d'étoile cité dans le message (« étoile N », « star N », « ster N »…, ou les
+    deux formes D4), dans la plage ou non ; None sinon. Mêmes motifs que _detect_numero_em, dates masquées."""
+    lower = _mask_dates((message or "").lower())
+    m = _STAR_CITED_RE.search(lower) or _STAR_AFTER_NUM_RE.search(lower)
+    return int(m.group(1)) if m else None
+
+
 # Patterns for "numéros" / "numbers" / "boules" — indicates explicit main number mention
 _BOULE_QUERY_RE = re.compile(
     r'\b(?:'
@@ -266,6 +282,14 @@ def _detect_numero_em(message: str):
         if 1 <= num <= 12:
             return num, "etoile"
 
+    # Lot 1.6.087 (D4) — « le N en étoile » / « N als ster » : étoile N ; hors plage → rien (jamais la boule N)
+    m = _STAR_AFTER_NUM_RE.search(lower)
+    if m:
+        num = int(m.group(1))
+        if 1 <= num <= 12:
+            return num, "etoile"
+        return None, None
+
     # Patterns principal (boule) :
     patterns = [
         r'(?:le\s+)?num[eé]ro\s+(\d{1,2})(?:\s|$|[?.!,])',
@@ -420,8 +444,13 @@ _EM_COMP_RE = [
 
 
 def _detect_requete_complexe_em(message: str):
-    """Detecte les requetes complexes EM (thin wrapper — F06 V83)."""
-    return _detect_requete_complexe_base(
+    """Detecte les requetes complexes EM (thin wrapper — F06 V83).
+
+    Lot 1.6.087 (D2, D5) — étoile précise citée (_cited_star_number, dans la plage ou non) : aucune intention
+    de classement ni de catégorie (raccourci étoiles, motifs génériques) ; la question va à la Phase 1 (fiche
+    de l'étoile) ou, hors plage, à la Phase OOR. Comparaisons inchangées ; boules et Loto non concernés.
+    """
+    intent = _detect_requete_complexe_base(
         message,
         comp_re=_EM_COMP_RE,
         cat_chaud_re=_CAT_CHAUD_RE, cat_froid_re=_CAT_FROID_RE,
@@ -432,6 +461,9 @@ def _detect_requete_complexe_em(message: str):
         max_primary=50, max_secondary=12,
         star_freq_re=_STAR_FREQ_RE,
     )
+    if intent and intent.get("type") in ("classement", "categorie") and _cited_star_number(message) is not None:
+        return None
+    return intent
 
 
 # ════════════════════════════════════════════════════════════
@@ -452,6 +484,11 @@ def _detect_out_of_range_em(message: str):
         num = int(m.group(1))
         if num > 12:
             return num, "etoile_high"
+
+    # Lot 1.6.087 (D4) — « le N en étoile » / « N als ster » hors plage : étoile hors plage, jamais la boule N
+    m = _STAR_AFTER_NUM_RE.search(lower)
+    if m and int(m.group(1)) > 12:
+        return int(m.group(1)), "etoile_high"
 
     patterns = [
         r'(?:le\s+)?num[eé]ro\s+(-?\d+)(?:\s|$|[?.!,])',

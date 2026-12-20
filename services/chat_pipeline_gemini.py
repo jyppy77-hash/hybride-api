@@ -1464,7 +1464,14 @@ async def call_gemini_and_respond(ctx, fallback, log_prefix, module, lang,
         log_from_meta(ctx.get("_chat_meta"), module, lang, message, is_error=True, error_detail="EmptyResponse")
         return {"response": _pick_fallback(ctx, fallback), "source": "fallback", "mode": mode}
 
-    text = _clean_response(text)
+    text = _clean_response(text, out_lang=lang)  # Lot 1.6.087 (D3) — libellés internes FR hors FR
+    if not text.strip():
+        # Lot 1.6.087 (A4) — tout a été filtré : jamais de réponse vide. Repli de la branche EmptyResponse
+        # (_pick_fallback), journalisé comme le repli « aucun morceau » du flux (error_detail NoChunks).
+        _fb = _pick_fallback(ctx, fallback)
+        logger.warning(f"{log_prefix} Reponse vide apres nettoyage — fallback")
+        log_from_meta(ctx.get("_chat_meta"), module, lang, message, _fb, is_error=True, error_detail="NoChunks")
+        return {"response": _fb, "source": "fallback", "mode": mode}
     text = _strip_temporal_anchor_leak(text)  # V142.F-bis — anti-fuite bloc ancrage
     text = _apply_empathy(ctx, text, lang)  # Lot 1.6.083 (D083-11) — après la fuite d'ancrage
     if ctx["insult_prefix"]:
@@ -1654,7 +1661,7 @@ async def _strict_truncation_retry(ctx, stream, lang, call_type, log_prefix, cau
     if _strict_breaker_open(breaker, log_prefix, cause, "after backoff"):
         return None
     box, usage = {}, {}
-    buf = StreamBuffer()
+    buf = StreamBuffer(out_lang=lang)  # Lot 1.6.087 (D3)
     chunks, raw = [], []
     try:
         async for chunk in stream(
@@ -1730,7 +1737,7 @@ async def stream_and_respond(ctx, fallback, log_prefix, module, lang,
             })
 
         has_chunks = False
-        _buf = StreamBuffer()
+        _buf = StreamBuffer(out_lang=lang)  # Lot 1.6.087 (D3) — libellés internes FR hors FR
         # V142.F-bis — tampon de tête anti-fuite ancrage (mode normal uniquement).
         # En buffer mode (V131.G strict), tout passe par _stream_chunks/_full_response.
         # Lot 1.6.083 (D083-11) — même tampon, sans second tampon : quand le bloc de contestation a été

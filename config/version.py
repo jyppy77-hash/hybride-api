@@ -5,6 +5,16 @@ Tous les fichiers du projet DOIVENT importer depuis ce module.
 import os
 from datetime import date
 
+# LOT 1.6.087 - chatbot EM : etoile precise citee + libelles internes FR hors FR (audit P1 du 20/12, decisions
+# Jyppy D1 a D7 du 20/12). P1 : etoile precise citee ("etoile N", "star N", "ster N"..., dans la plage ou
+# non) -> aucune intention de classement ni de categorie en Phase 3 (raccourci etoiles et motifs generiques) ;
+# la question va a la Phase 1 (fiche de l'etoile) ou a la Phase OOR. P6 (D4) : FR "le N en etoile" et NL
+# "N als ster" -> etoile N (hors plage : voie hors plage etoile, jamais la boule N). P4 (D3) : lignes
+# "libelle interne FR : valeur" (Numero, Frequence, Ecart actuel, Categorie, Derniere apparition,
+# Pourcentage ; Type et Rang juste apres) retirees si la langue de la reponse est connue et differente de
+# fr, texte entier et flux (StreamBuffer), hors _INTERNAL_TAGS_PATTERNS (verrou des 58 inchange).
+# Aucun prompt, aucun .po, aucun SQL, aucune variable. VERSION_DATE 2026-12-20.
+
 # LOT 1.6.086 - cosmetique (inventaire P1 du 19/12, decisions Jyppy Q1 a Q8, puis option B et pause du 19/12).
 # Carte du haut des deux accueils (/accueil Loto, accueil EM 6 langues) : mascotte du 084 en <picture>, WebP
 # refaits a partir du PNG (hybride-mascotte-480 / -640.webp, transparence conservee, ?v=1), repli
@@ -607,9 +617,9 @@ from datetime import date
 # V141 A.4 UX Fixes (Release 1.6.029, 13/05/2026) — rappel :
 #   Fix 1 rating popup 3 tiers (low 1-2 obligatoire / mid / high optionnels) sur 7 widgets +
 #   Fix 2 Phase OUT_OF_SCOPE_LOTTERY 25 patterns + cross-sell EM↔Loto + defense-in-depth Phase A.
-APP_VERSION = "1.6.086"
+APP_VERSION = "1.6.087"
 APP_NAME = "LotoIA"
-VERSION_DATE = "2026-12-19"
+VERSION_DATE = "2026-12-20"
 
 # Sitemap lastmod — auto-generated at import time (= deploy time on Cloud Run).
 # Override via DEPLOY_DATE env var in CI/CD if needed.

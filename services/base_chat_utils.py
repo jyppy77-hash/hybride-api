@@ -5,6 +5,7 @@ Game-specific formatting stays in wrappers (chat_utils.py / chat_utils_em.py).
 
 import re
 import logging
+import unicodedata
 from datetime import date, datetime
 
 logger = logging.getLogger(__name__)
@@ -457,6 +458,157 @@ def _strip_internal_lines(text: str) -> str:
     return "".join(out)
 
 
+# ────────────────────────────────────────────
+# Lot 1.6.087 (D3) — lignes « libellé interne FR : valeur » hors FR (fiche inventée par le modèle)
+# ────────────────────────────────────────────
+# Famille de lignes ENTIÈRES à côté de D8, hors _INTERNAL_TAGS_PATTERNS (verrou des 58 inchangé). Active
+# seulement si la langue de la réponse est connue et ≠ "fr" (paramètre out_lang) : en FR, ces libellés sont
+# légitimes ; langue absente → aucun retrait. Libellés distinctifs retirés seuls, avec une valeur du type
+# attendu ; « Type » et « Rang » (ambigus) retirés seulement juste après une ligne retirée (remise à zéro à
+# toute ligne conservée, ligne vide comprise ; aucun retrait rétroactif). Libellés comparés à l'accent près
+# (NFC ; NFD pour les débuts de ligne en flux), casse ignorée. Forme : [espaces][« - », « * » ou « • » +
+# espaces][**]Libellé[**][espace, U+00A0, U+202F ou rien]:[**] valeur [suite sans « : »][**]. Lignes de
+# _RAWLINE_HOLD_CAP caractères ou plus : jamais retirées (même règle en flux et sur le texte entier).
+_FRL_SP = "[ \t\u00a0\u202f]"
+_FRL_NUM = r"[+\-]?\d+(?:[.,]\d+)?"
+_FRL_TAIL = r"(?:" + _FRL_SP + r"*[(,;./\u2013\u2014-][^\n:]{0,80}|" + _FRL_SP + r"+[^\n:]{1,80})?"
+_FRL_DATE = (
+    r"(?:[^\W\d_]{2,10}\.?" + _FRL_SP + r"+){0,2}"
+    r"(?:\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}|\d{4}-\d{1,2}-\d{1,2}"
+    r"|\d{1,2}(?:er)?" + _FRL_SP + r"+[^\W\d_]{3,12}\.?" + _FRL_SP + r"+\d{4})"
+)
+_FRL_CAT = r"(?:tr[eè]s" + _FRL_SP + r"+)?(?:chaud|froid|neutre|ti[eè]de|moyen)(?:e|ne)?s?"
+# (libellé, valeur attendue) — libellés distinctifs, retirés seuls
+_FRL_STRONG = (
+    ("Numéro", _FRL_NUM),
+    ("Fréquence", _FRL_NUM),
+    ("Écart actuel", _FRL_NUM),
+    ("Catégorie", _FRL_CAT),
+    ("Dernière apparition", _FRL_DATE),
+    ("Pourcentage", _FRL_NUM + _FRL_SP + "*%"),
+)
+# libellés ambigus (« Type: star », « Rang: 8 » hors FR), retirés seulement juste après une ligne retirée
+_FRL_WEAK = (
+    ("Type", r"[^\W\d_][^\n:]{0,40}"),
+    ("Rang", _FRL_NUM + r"(?:er|ème|e|ᵉ)?"),
+)
+
+
+# Tête « [espaces][marque][**]Libellé[**][espace]: » : UNE seule normalisation (_frl_canon, NFD) et UN seul
+# traitement de la casse (re.IGNORECASE), partagés par construction entre la décision (_fr_label_match :
+# tête complète) et la tête de flux (_fr_label_may_be : préfixes de cette même tête). La valeur, décidée
+# seulement sur la ligne entière, est comparée en NFC. Aucun accent n'est jamais retiré.
+_FRL_MARK = r"[ \t]*(?:[-*\u2022][ \t]+)?(?:\*\*)?"
+_FRL_COLON = r"(?:\*\*)?[ \u00a0\u202f]?:"
+
+
+def _frl_canon(s: str) -> str:
+    """1.6.087 (A2) — forme canonique de la tête de ligne (décision ET flux) : NFD."""
+    return unicodedata.normalize("NFD", s)
+
+
+def _frl_label(label: str) -> str:
+    """1.6.087 (A2) — motif du libellé, forme canonique, mots séparés par des espaces (_FRL_SP+)."""
+    return (_FRL_SP + "+").join(re.escape(w) for w in _frl_canon(label).split(" "))
+
+
+def _frl_value_re(value: str) -> re.Pattern:
+    """1.6.087 (D3) — partie après « : » (forme NFC, casse ignorée) : [**] valeur [suite sans « : »][**]."""
+    return re.compile(r"(?:\*\*)?" + _FRL_SP + r"*(?:" + value + r")" + _FRL_TAIL + r"(?:\*\*)?[ \t\r]*",
+                      re.IGNORECASE)
+
+
+def _frl_rules(pairs) -> tuple:
+    """1.6.087 — (libellé canonique, tête complète, valeur) ; tête = _FRL_MARK + libellé + _FRL_COLON."""
+    return tuple((label, re.compile(_FRL_MARK + _frl_label(label) + _FRL_COLON, re.IGNORECASE),
+                  _frl_value_re(value)) for label, value in pairs)
+
+
+def _frl_head_closure(labels) -> re.Pattern:
+    """1.6.087 (D3, A2) — début de ligne (forme _frl_canon) qui peut encore devenir la tête complète
+    _FRL_MARK + libellé + _FRL_COLON (la même chaîne que la décision) : tout préfixe de cette tête, ou la
+    tête complète suivie de n'importe quoi (sur-ensemble des préfixes des lignes à retirer : retenir trop
+    longtemps ne coûte que de la latence, jamais une divergence)."""
+    sp = _FRL_SP + "+"
+    full, part = [], []
+    for label in labels:
+        full.append(_frl_label(label))
+        words = _frl_canon(label).split(" ")
+        for k, w in enumerate(words):
+            prefixes = "(?:" + "|".join(re.escape(w[:i]) for i in range(len(w), -1, -1)) + ")"
+            part.append("".join(re.escape(x) + sp for x in words[:k]) + prefixes)
+    lab, lab_p = "(?:" + "|".join(full) + ")", "(?:" + "|".join(part) + ")"
+    mark, mark_p = r"(?:[-*\u2022][ \t]+)?", r"(?:[-*\u2022][ \t]*)?"
+    bold, bold_p = r"(?:\*\*)?", r"\*{0,2}"
+    sp1 = r"[ \u00a0\u202f]?"
+    alts = (mark_p, mark + bold_p, mark + bold + lab_p, mark + bold + lab + bold_p,
+            mark + bold + lab + bold + sp1)
+    return re.compile(r"[ \t]*(?:" + "|".join(alts) + ")|" + _FRL_MARK + lab + _FRL_COLON + ".*",
+                      re.IGNORECASE)
+
+
+_FRL_STRONG_RULES = _frl_rules(_FRL_STRONG)
+_FRL_WEAK_RULES = _frl_rules(_FRL_WEAK)
+_FRL_HEAD_STRONG = _frl_head_closure([lab for lab, _ in _FRL_STRONG])
+_FRL_HEAD_ALL = _frl_head_closure([lab for lab, _ in _FRL_STRONG + _FRL_WEAK])
+
+
+def _fr_labels_active(out_lang) -> bool:
+    """1.6.087 (D3, A5) — retrait actif : langue de la réponse connue et différente du FR. Est traitée
+    comme FR toute valeur dont la partie avant « - » ou « _ » vaut « fr », casse et espaces ignorés
+    (« fr-FR », « FR_fr », « Fr »)."""
+    s = str(out_lang or "").strip().lower()
+    return bool(s) and re.split(r"[-_]", s, maxsplit=1)[0].strip() != "fr"
+
+
+def _fr_label_match(line: str, after_strip: bool) -> str | None:
+    """1.6.087 (D3) — libellé canonique si la ligne entière (sans \\n) est à retirer : libellé distinctif
+    avec sa valeur, ou « Type » / « Rang » juste après une ligne retirée (after_strip) ; sinon None."""
+    if len(line) >= _RAWLINE_HOLD_CAP or ":" not in line:
+        return None
+    s = _frl_canon(line)
+    for label, head, value in _FRL_STRONG_RULES + (_FRL_WEAK_RULES if after_strip else ()):
+        m = head.match(s)
+        if m and value.fullmatch(unicodedata.normalize("NFC", s[m.end():])):
+            return label
+    return None
+
+
+def _fr_label_line_strip(line: str, after_strip: bool, out_lang=None) -> bool:
+    """1.6.087 (D3) — vrai si la ligne est à retirer (_fr_label_match). Journal (A1) : libellé canonique et
+    langue seulement, jamais la valeur ni la suite."""
+    label = _fr_label_match(line, after_strip)
+    if label is not None:
+        logger.warning("French label line stripped: label=%s lang=%s", label, out_lang)
+    return label is not None
+
+
+def _fr_label_may_be(prefix: str, after_strip: bool) -> bool:
+    """1.6.087 (D3) — vrai si ce début de ligne (sans \\n) peut encore devenir une ligne à retirer."""
+    if len(prefix) >= _RAWLINE_HOLD_CAP:
+        return False
+    head = _FRL_HEAD_ALL if after_strip else _FRL_HEAD_STRONG
+    return bool(head.fullmatch(_frl_canon(prefix)))
+
+
+def _strip_fr_label_lines(text: str, out_lang) -> str:
+    """1.6.087 (D3) — texte entier : retire chaque ligne « libellé interne FR : valeur », avec son \\n final
+    s'il existe, si out_lang est connue et ≠ FR ; sinon texte inchangé. Appelée après _strip_markup (donc
+    après le retrait des lignes D8), même ordre que StreamBuffer (_rawline_lines puis _frlabel_lines)."""
+    if not _fr_labels_active(out_lang) or ":" not in text:
+        return text
+    lines = text.split("\n")
+    out = []
+    prev = False
+    for i, ln in enumerate(lines):
+        if _fr_label_line_strip(ln, prev, out_lang):
+            prev = True
+            continue
+        prev = False
+        out.append(ln if i == len(lines) - 1 else ln + "\n")
+    return "".join(out)
+
+
 # 1.6.079 (D10) — balise SQL longue / INDISPONIBLE (toute forme autre que « [RÉSULTAT SQL] » nu)
 _SQL_LONG_TAG_RE = re.compile(r"\[R[ÉE]SULTAT SQL[^\]]+\]")
 
@@ -503,14 +655,18 @@ def _compact_whitespace(text: str) -> str:
     return re.sub(r'  +', ' ', text)
 
 
-def _clean_response(text: str, lang: str = "fr", *, strip_edges: bool = True) -> str:
+def _clean_response(text: str, lang: str = "fr", *, strip_edges: bool = True,
+                    out_lang: str | None = None) -> str:
     """Supprime les tags internes et blocs de code qui ne doivent pas etre vus par l'utilisateur.
 
     strip_edges=False (1.6.055) : garde les \\n de bord — en flux, StreamBuffer fait le
     strip une seule fois pour toute la reponse (sinon les \\n entre morceaux sont perdus).
     Ordre (1.6.078) : _strip_markup → anti-réintro → _compact_whitespace → bords → repli code.
+    out_lang (1.6.087, D3) : langue de la réponse livrée ; connue et ≠ "fr" → lignes « libellé interne FR :
+    valeur » retirées juste après _strip_markup (_strip_fr_label_lines). Absente : comportement inchangé.
     """
     text, _had_code_block = _strip_markup(text)
+    text = _strip_fr_label_lines(text, out_lang)  # Lot 1.6.087 (D3)
     # F14 V83: strip Gemini auto-introductions (defense-in-depth, 6 langs)
     _reintro_match = _REINTRO_RE.search(text)
     if _reintro_match:
@@ -555,9 +711,14 @@ class StreamBuffer:
     ligne interne du bloc SQL (« clé: nombre | … », consigne V111, compteur) et la retire entière à son
     \\n (même règle que _strip_internal_lines sur le texte entier ; lignes ≥ _RAWLINE_HOLD_CAP jamais
     internes → aucune divergence). flush(truncated=True) : la ligne retenue est abandonnée.
+
+    1.6.087 (D3) — out_lang connue et ≠ "fr" : après _rawline_lines, _frlabel_lines retient un début de ligne
+    tant qu'il peut devenir une ligne « libellé interne FR : valeur » (_fr_label_may_be) et la décide entière
+    à son \\n (même règle que _strip_fr_label_lines sur le texte entier ; flush(truncated=True) : la ligne
+    retenue est abandonnée, comme en D8). Sans out_lang (ou « fr ») : étape inactive, flux inchangé.
     """
 
-    def __init__(self):
+    def __init__(self, out_lang: str | None = None):
         self.buffer = ""
         self._pending_nl = ""   # 1.6.055 — \n de fin de morceau retenus jusqu'au texte suivant
         self._started = False   # 1.6.055 — debut de reponse deja emis ?
@@ -566,6 +727,10 @@ class StreamBuffer:
         self._ri_prev = ""      # 1.6.078 — caractère nettoyé juste avant _ri_hold ("" = début de réponse)
         self._ln_hold = ""      # 1.6.079 — début de ligne retenu (ligne interne SQL encore possible)
         self._ln_free = False   # 1.6.079 — ligne en cours déjà jugée non interne (libre jusqu'au \n)
+        self._out_lang = out_lang  # 1.6.087 (D3) — langue de la réponse (None ou « fr » : étape inactive)
+        self._fl_hold = ""        # 1.6.087 — début de ligne retenu (ligne « libellé FR : valeur » possible)
+        self._fl_free = False     # 1.6.087 — ligne en cours déjà jugée conservée (libre jusqu'au \n)
+        self._fl_prev = False     # 1.6.087 — ligne précédente retirée (« Type » / « Rang » alors admis)
 
     def _rawline_lines(self, text: str, *, final: bool, truncated: bool = False) -> str:
         """1.6.079 (D8) — retrait des lignes internes du bloc SQL, ligne par ligne (texte après
@@ -613,6 +778,54 @@ class StreamBuffer:
                     out.append(self._ln_hold)
             self._ln_hold = ""
             self._ln_free = False
+        return "".join(out)
+
+    def _frlabel_lines(self, text: str, *, final: bool, truncated: bool = False) -> str:
+        """1.6.087 (D3) — retrait des lignes « libellé interne FR : valeur » (out_lang ≠ « fr »), ligne par
+        ligne, sur le texte sorti de _rawline_lines. Décision sur la ligne ENTIÈRE à son \\n (ou en fin de
+        flux) ; une ligne libérée plus tôt l'est seulement quand elle ne peut plus être retirée."""
+        if not _fr_labels_active(self._out_lang):
+            return text
+        out = []
+        i = 0
+        n = len(text)
+        while i < n:
+            j = text.find("\n", i)
+            if self._fl_free:
+                if j == -1:
+                    out.append(text[i:])
+                    break
+                out.append(text[i:j + 1])
+                self._fl_free = False
+                i = j + 1
+                continue
+            if j == -1:
+                line = self._fl_hold + text[i:]
+                if _fr_label_may_be(line, self._fl_prev):
+                    self._fl_hold = line
+                else:
+                    out.append(line)
+                    self._fl_hold = ""
+                    self._fl_free = True
+                    self._fl_prev = False
+                break
+            line = self._fl_hold + text[i:j]
+            self._fl_hold = ""
+            if _fr_label_line_strip(line, self._fl_prev, self._out_lang):
+                self._fl_prev = True
+            else:
+                out.append(line + "\n")
+                self._fl_prev = False
+            i = j + 1
+        if final:
+            if self._fl_hold:
+                if truncated:
+                    logger.warning("French label line candidate dropped on truncation")
+                elif not _fr_label_line_strip(self._fl_hold, self._fl_prev, self._out_lang):
+                    out.append(self._fl_hold)
+            self._fl_hold = ""
+            self._fl_free = False
+            self._fl_prev = False
         return "".join(out)
 
     def _reintro_lines(self, text: str, *, final: bool) -> str:
@@ -678,6 +891,7 @@ class StreamBuffer:
             if not compact or len(compact.strip()) < 10:
                 text = _CODE_FALLBACK["fr"]
         text = self._rawline_lines(text, final=final, truncated=truncated)
+        text = self._frlabel_lines(text, final=final, truncated=truncated)  # 1.6.087 (D3)
         return self._emit_clean(self._reintro_lines(text, final=final))
 
     def _emit_clean(self, text: str) -> str:

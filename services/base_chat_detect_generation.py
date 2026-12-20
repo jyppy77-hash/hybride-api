@@ -592,19 +592,27 @@ def _extract_forced_numbers(message: str, game: str = "loto") -> dict:
 
     # ── Step 2: Extract star numbers (EM) ──
     if game == "em":
+        # Lot 1.6.087 (A ter) — « le N en étoile » (FR) / « N als ster » (NL) : étoile imposée N, jamais une boule.
+        # Même motif que la détection du numéro (P6). Import local : cycle de modules. Les segments sont
+        # blanchis à longueur égale (positions conservées) avant les formes « étoile N » existantes.
+        from services.chat_detectors_em_intent import _STAR_AFTER_NUM_RE
+        _after = [(m.start(), int(m.group(1))) for m in _STAR_AFTER_NUM_RE.finditer(lower)]
+        lower = _STAR_AFTER_NUM_RE.sub(lambda m: " " * len(m.group(0)), lower)
+        star_found = []
         m = _STAR_PATTERN.search(lower)
         if m:
             star_str = next((g for g in m.groups() if g is not None), None)
             if star_str:
-                star_nums = _extract_nums_from_text(star_str)
-                for s in star_nums:
-                    if s < 1 or s > 12:
-                        result["error"] = f"Étoile hors plage (1-12) : {s}"
-                        return result
-                if len(star_nums) > 2:
-                    result["error"] = f"Maximum 2 étoiles imposées, {len(star_nums)} demandées"
-                    return result
-                result["forced_etoiles"] = star_nums
+                star_found = [(m.start(), s) for s in _extract_nums_from_text(star_str)]
+        star_nums = [s for _pos, s in sorted(_after + star_found, key=lambda p: p[0])]  # ordre du texte
+        for s in star_nums:
+            if s < 1 or s > 12:
+                result["error"] = f"Étoile hors plage (1-12) : {s}"
+                return result
+        if len(star_nums) > 2:
+            result["error"] = f"Maximum 2 étoiles imposées, {len(star_nums)} demandées"
+            return result
+        result["forced_etoiles"] = star_nums
 
     # ── Step 3: Extract main numbers ──
     # Remove chance/star segments to avoid double-counting

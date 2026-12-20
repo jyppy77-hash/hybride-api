@@ -563,7 +563,8 @@ async def test_td_fuzz_stream_and_respond_400(strict):
         with patch("services.chat_pipeline_gemini.log_from_meta"):
             events = [json.loads(e[6:]) async for e in cpg.stream_and_respond(
                 _ctx(strict=strict), "FB", "[T]", "em", "en", "m", "p", "chat", stream_fn=_fake)]
-        expected = _clean_response(text)
+        # 1.6.087 (D3) : attendu calculé à langue égale (décision Jyppy du 20/12)
+        expected = _clean_response(text, out_lang="en")
         if not expected:
             assert [e["source"] for e in events] == ["fallback"]  # aucun texte : repli « NoChunks » existant
             continue
