@@ -305,8 +305,10 @@ msgid ""
 "Jouer comporte des risques : endettement, isolement, dépendance. Appelez "
 "le 09 74 75 13 13 (appel non surtaxé)."
 msgstr ""
-"Spielen birgt Risiken: Verschuldung, Isolation, Abhängigkeit. BZgA-"
-"Beratungstelefon: 0800 1 372 700 (kostenlos)."
+"Spielen birgt Risiken: Verschuldung, Isolation, Abhängigkeit. "
+"Österreich: Hilfsangebote der Bundesländer (www.bmf.gv.at). Schweiz: "
+"SOS-Spielsucht 0800 040 080. BIÖG-Beratungstelefon: 0800 1 37 27 00 "
+"(kostenlos)."
 
 #: ui/templates/em/_footer.html:53 ui/templates/em/euromillions-ia.html:247
 #: ui/templates/em/hybride.html:444
@@ -860,8 +862,9 @@ msgid ""
 msgstr ""
 "Die bereitgestellten Daten dienen ausschließlich der Information und "
 "Aufklärung. Spielen birgt Risiken: Verschuldung, Isolation, Abhängigkeit."
-" BZgA-Beratungstelefon: 0800 1 372 700 (kostenlos). In Österreich: "
-"Spieler-Info (www.spieler-info.at)."
+" BIÖG-Beratungstelefon: 0800 1 37 27 00 (kostenlos). In Österreich: "
+"Hilfsangebote der Bundesländer (www.bmf.gv.at). In der Schweiz: "
+"SOS-Spielsucht 0800 040 080."
 
 #: ui/templates/em/euromillions-ia.html:4
 msgid "EuroMillions et IA — Analyse des Tirages | LotoIA"
@@ -1931,18 +1934,18 @@ msgstr ""
 "rel=\"noopener\">%(name)s</a>"
 
 #: ui/templates/em/faq.html:405
-msgid "Chat en ligne disponible"
-msgstr "Online-Chat verfügbar"
+msgid "Chat en ligne : 7j/7 de 12h à 19h"
+msgstr "Online-Beratung per Chat mit Termin, nach Anmeldung"
 
 #: ui/templates/em/faq.html:406
 msgid "Service gratuit, anonyme et confidentiel"
 msgstr "Kostenloser, anonymer und vertraulicher Service"
 
 #: ui/templates/em/faq.html:408
-msgid "Horaires : 7j/7 de 8h à 2h du matin"
+msgid "Horaires du téléphone : 7j/7 de 8h à 23h"
 msgstr ""
-"Erreichbarkeit: Montag bis Donnerstag 10-22 Uhr, Freitag bis Sonntag "
-"10-18 Uhr"
+"Telefonzeiten: Montag bis Donnerstag 10-22 Uhr, Freitag bis Sonntag "
+"10-18 Uhr (außer am 24. und 31. Dezember)"
 
 #: ui/templates/em/faq.html:414
 msgid "Le jeu est-il interdit aux mineurs ?"

@@ -1920,16 +1920,16 @@ msgstr ""
 "rel=\"noopener\">%(name)s</a>"
 
 #: ui/templates/em/faq.html:405
-msgid "Chat en ligne disponible"
-msgstr "Chat en línea disponible"
+msgid "Chat en ligne : 7j/7 de 12h à 19h"
+msgstr "Ayuda en línea: consulte fejar.org"
 
 #: ui/templates/em/faq.html:406
 msgid "Service gratuit, anonyme et confidentiel"
 msgstr "Servicio gratuito, anónimo y confidencial"
 
 #: ui/templates/em/faq.html:408
-msgid "Horaires : 7j/7 de 8h à 2h du matin"
-msgstr "Horario: 24 horas, 7 días a la semana"
+msgid "Horaires du téléphone : 7j/7 de 8h à 23h"
+msgstr "Horario de atención telefónica: consulte fejar.org"
 
 #: ui/templates/em/faq.html:414
 msgid "Le jeu est-il interdit aux mineurs ?"

@@ -5,8 +5,8 @@ LotoIA est édité à titre non professionnel par Jean-Philippe Godard (EI Emovi
 effet 31/10/2026). Garde-fou :
   G1 — pages légales + À propos, Loto FR et EM 6 langues : aucun nom d'entreprise,
        identifiant, adresse postale ou téléphone personnel ; aucun cadrage « société » ;
-  G2 — dates de mise à jour au 16 novembre 2026 : politique de confidentialité (lot 1.6.072, bloc c) et
-       mentions légales (lot 1.6.072, bloc d appliqué), Loto FR et EM 6 langues ;
+  G2 — dates de mise à jour : politique de confidentialité au 16 novembre 2026 (lot 1.6.072, bloc c), mentions
+       légales au 23 décembre 2026 (lot 1.6.088, D11), Loto FR et EM 6 langues ;
   G3 — JSON-LD des pages À propos : pas de parentOrganization ni de sameAs emovisia.fr ;
   G4 — fichiers sources publics (ui/, prompts/, translations/) : aucun motif interdit ;
   G5 — plus de « DPO » / « délégué » ; droits exercés sur contact@lotoia.fr, plus aucune rgpd@lotoia.fr :
@@ -42,9 +42,14 @@ _DATES = {
     "fr": "16 novembre 2026", "en": "16 November 2026", "es": "16 de noviembre de 2026",
     "pt": "16 de novembro de 2026", "de": "16. November 2026", "nl": "16 november 2026",
 }
-_DATES_BY_PAGE = {"mentions": _DATES, "confidentialite": _DATES}
+# 1.6.088 (D11) : mentions légales modifiées, date du jour du push ; confidentialité inchangée
+_DATES_MENTIONS = {
+    "fr": "23 décembre 2026", "en": "23 December 2026", "es": "23 de diciembre de 2026",
+    "pt": "23 de dezembro de 2026", "de": "23. Dezember 2026", "nl": "23 december 2026",
+}
+_DATES_BY_PAGE = {"mentions": _DATES_MENTIONS, "confidentialite": _DATES}
 _LOTO_DATES = {
-    "/mentions-legales": "Dernière mise à jour : 16 novembre 2026",
+    "/mentions-legales": "Dernière mise à jour : 23 décembre 2026",
     "/politique-confidentialite": "Dernière mise à jour : 16 novembre 2026",
 }
 _LOTO_PAGES = ("/mentions-legales", "/politique-confidentialite", "/a-propos")

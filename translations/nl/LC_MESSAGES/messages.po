@@ -300,7 +300,7 @@ msgstr "Generator Loto"
 
 #: ui/templates/em/_footer.html:52
 msgid "Jouer comporte des risques : endettement, isolement, dépendance. Appelez le 09 74 75 13 13 (appel non surtaxé)."
-msgstr "Spelen brengt risico's met zich mee: schulden, isolement, verslaving. Open Over Gokken: 0800 24 000 22 (gratis hulplijn, www.openovergokken.nl)."
+msgstr "Spelen brengt risico's met zich mee: schulden, isolement, verslaving. België: De Druglijn 1850. Open Over Gokken: 0800 24 000 22 (gratis hulplijn, www.openovergokken.nl)."
 
 #: ui/templates/em/_footer.html:53 ui/templates/em/euromillions-ia.html:247
 #: ui/templates/em/hybride.html:444
@@ -836,7 +836,7 @@ msgstr ""
 
 #: ui/templates/em/accueil.html:853
 msgid "Les données fournies sont à titre informatif et pédagogique. Jouer comporte des risques : endettement, isolement, dépendance. Appelez le 09 74 75 13 13 (appel non surtaxé)."
-msgstr "De verstrekte gegevens zijn louter informatief en educatief. Spelen brengt risico's met zich mee: schulden, isolement, verslaving. Open Over Gokken: 0800 24 000 22 (gratis hulplijn, www.openovergokken.nl)."
+msgstr "De verstrekte gegevens zijn louter informatief en educatief. Spelen brengt risico's met zich mee: schulden, isolement, verslaving. België: De Druglijn 1850. Open Over Gokken: 0800 24 000 22 (gratis hulplijn, www.openovergokken.nl)."
 
 #: ui/templates/em/euromillions-ia.html:4
 msgid "EuroMillions et IA — Analyse des Tirages | LotoIA"
@@ -1899,16 +1899,16 @@ msgstr ""
 "rel=\"noopener\">%(name)s</a>"
 
 #: ui/templates/em/faq.html:405
-msgid "Chat en ligne disponible"
-msgstr "Online chat beschikbaar"
+msgid "Chat en ligne : 7j/7 de 12h à 19h"
+msgstr "Chat en WhatsApp: elke dag van 8.00 tot 24.00 uur"
 
 #: ui/templates/em/faq.html:406
 msgid "Service gratuit, anonyme et confidentiel"
 msgstr "Gratis, anoniem en vertrouwelijk"
 
 #: ui/templates/em/faq.html:408
-msgid "Horaires : 7j/7 de 8h à 2h du matin"
-msgstr "Bereikbaarheid: maandag t/m vrijdag van 9u tot 17u"
+msgid "Horaires du téléphone : 7j/7 de 8h à 23h"
+msgstr "Telefonisch bereikbaar: 24 uur per dag, 7 dagen per week"
 
 #: ui/templates/em/faq.html:414
 msgid "Le jeu est-il interdit aux mineurs ?"
@@ -1923,16 +1923,16 @@ msgid ""
 "En France, les jeux d'argent et de hasard sont <strong>strictement "
 "interdits aux moins de 18 ans</strong>."
 msgstr ""
-"In België zijn kansspelen <strong>strikt verboden voor personen jonger "
-"dan 18 jaar</strong>."
+"In België is EuroMillions <strong>verboden voor personen jonger dan 18 "
+"jaar</strong>."
 
 #: ui/templates/em/faq.html:420
 msgid ""
 "Cette règle s'applique à l'EuroMillions, au Loto, PMU, casinos, paris "
 "sportifs, etc."
 msgstr ""
-"Deze regel geldt voor EuroMillions, Lotto, casino's, sportweddenschappen,"
-" enz."
+"Casino's, speelhallen en weddenschappen zijn verboden voor personen "
+"jonger dan 21 jaar."
 
 #: ui/templates/em/faq.html:421
 msgid ""

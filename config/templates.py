@@ -269,8 +269,8 @@ _GAMBLING_HELP = {
         "phone_note": "freephone",
     },
     "pt": {
-        "url":  "https://www.sicad.pt",
-        "name": "Linha Vida (SICAD)",
+        "url":  "https://www.icad.pt/ImageContent/Index/21?languageId=0",
+        "name": "Linha Vida (ICAD)",
         "phone": "1414",
         "phone_note": "chamada gratuita",
     },
@@ -283,7 +283,7 @@ _GAMBLING_HELP = {
     "de": {
         "url":  "https://www.check-dein-spiel.de",
         "name": "BIÖG",
-        "phone": "0800 1 372 700",
+        "phone": "0800 1 37 27 00",
         "phone_note": "kostenlos",
     },
     "nl": {

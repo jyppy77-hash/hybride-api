@@ -727,8 +727,8 @@ _LABELS: dict[str, dict[str, str]] = {
         "reminder_title": "Aviso importante:",
         "reminder_text": "Estas combinações são geradas a partir de estatísticas históricas. O EuroMillions é um jogo de sorte e nenhum método garante ganhos.",
         "play_responsible": "Joga com responsabilidade: ",
-        "gambling_url": "https://www.sicad.pt",
-        "gambling_name": "Linha Vida (SICAD)",
+        "gambling_url": "https://www.icad.pt/ImageContent/Index/21?languageId=0",
+        "gambling_name": "Linha Vida (ICAD)",
 
         # ── app-em — popup title template ──
         "popup_gen_title": "Simulação de {n} combinações otimizada{s} EM",

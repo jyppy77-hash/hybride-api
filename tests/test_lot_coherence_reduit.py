@@ -91,11 +91,11 @@ _DISCLAIMER = {
     "fr": "Combinaison de trois fenêtres d'analyse : 5 dernières années, 2 dernières années et ensemble de "
           "l'historique disponible",
     "en": "Combination of three analysis windows: last 5 years, last 2 years and the entire available history",
-    "es": "Combinacion de tres ventanas de analisis: ultimos 5 años, ultimos 2 años y el conjunto del "
+    "es": "Combinación de tres ventanas de análisis: últimos 5 años, últimos 2 años y el conjunto del "
           "historial disponible",
-    "pt": "Combinacao de tres janelas de analise: ultimos 5 anos, ultimos 2 anos e o conjunto do historico "
-          "disponivel",
-    "de": "Kombination von drei Analysefenstern: letzte 5 Jahre, letzte 2 Jahre und gesamter verfugbarer Verlauf",
+    "pt": "Combinação de três janelas de análise: últimos 5 anos, últimos 2 anos e o conjunto do histórico "
+          "disponível",
+    "de": "Kombination von drei Analysefenstern: letzte 5 Jahre, letzte 2 Jahre und gesamter verfügbarer Verlauf",
     "nl": "Combinatie van drie analysevensters: laatste 5 jaar, laatste 2 jaar en de volledige beschikbare "
           "geschiedenis",
 }

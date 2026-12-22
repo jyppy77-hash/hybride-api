@@ -250,7 +250,7 @@ def test_gambling_urls_match_lang():
     assert "joueurs-info-service.fr" in fr["gambling_url"]
     assert "gamcare.org.uk" in en["gambling_url"]
     assert "fejar.org" in es["gambling_url"]
-    assert "sicad.pt" in pt["gambling_url"]
+    assert "icad.pt/ImageContent/Index/21" in pt["gambling_url"]
     de = get_js_labels("de")
     assert "check-dein-spiel.de" in de["gambling_url"]
     nl = get_js_labels("nl")

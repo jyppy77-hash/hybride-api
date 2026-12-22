@@ -504,7 +504,7 @@ _EN_EXACT = [
     ("30 mars 2026", "30 March 2026"),
     ("27 avril 2026", "27 April 2026"),
     ("Rendez-vous le 15 mars à 15h00", "See you on 15 March at 15:00"),
-    ("Horaires : 7j/7 de 8h à 2h du matin", "Available 7 days a week, 08:00 to 02:00"),
+    ("Horaires du téléphone : 7j/7 de 8h à 23h", "Phone line: 24 hours a day, 7 days a week"),
 ] + _HYBRIDE_EXAMPLES
 _EN_CONTAINS = [
     ("Depuis le lancement de l'EuroMillions le 15 mars", "Since the EuroMillions launch on 15 March, "),

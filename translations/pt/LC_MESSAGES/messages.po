@@ -1894,16 +1894,16 @@ msgstr ""
 "rel=\"noopener\">%(name)s</a>"
 
 #: ui/templates/em/faq.html:405
-msgid "Chat en ligne disponible"
-msgstr "Chat em linha disponível"
+msgid "Chat en ligne : 7j/7 de 12h à 19h"
+msgstr "Contacto por e-mail: 1414@icad.min-saude.pt"
 
 #: ui/templates/em/faq.html:406
 msgid "Service gratuit, anonyme et confidentiel"
 msgstr "Serviço gratuito, anónimo e confidencial"
 
 #: ui/templates/em/faq.html:408
-msgid "Horaires : 7j/7 de 8h à 2h du matin"
-msgstr "Horário: de segunda a sexta, das 10h às 18h"
+msgid "Horaires du téléphone : 7j/7 de 8h à 23h"
+msgstr "Horário do telefone: dias úteis, das 10h às 18h"
 
 #: ui/templates/em/faq.html:414
 msgid "Le jeu est-il interdit aux mineurs ?"

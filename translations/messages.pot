@@ -1552,7 +1552,7 @@ msgid ""
 msgstr ""
 
 #: ui/templates/em/faq.html:405
-msgid "Chat en ligne disponible"
+msgid "Chat en ligne : 7j/7 de 12h à 19h"
 msgstr ""
 
 #: ui/templates/em/faq.html:406
@@ -1560,7 +1560,7 @@ msgid "Service gratuit, anonyme et confidentiel"
 msgstr ""
 
 #: ui/templates/em/faq.html:408
-msgid "Horaires : 7j/7 de 8h à 2h du matin"
+msgid "Horaires du téléphone : 7j/7 de 8h à 23h"
 msgstr ""
 
 #: ui/templates/em/faq.html:414

@@ -666,7 +666,7 @@ _OLD_COOKIE_PAGE_EM = {
 
 # Nouveaux textes attendus : date, titres 2.1 à 2.4, mention de l'exemption CNIL
 _NEW_COOKIE_PAGE = {
-    "fr": ("Dernière mise à jour : 16 novembre 2026",
+    "fr": ("Dernière mise à jour : 23 décembre 2026",
            ("2.1 Stockage nécessaire au fonctionnement du site",
             "2.2 Mesure d'audience sans cookie (Umami)",
             "2.3 Cookies de mesure d'audience Google Analytics (optionnels)",
@@ -678,25 +678,25 @@ _NEW_COOKIE_PAGE = {
             "2.3 Google Analytics audience measurement cookies (optional)",
             "2.4 Advertising cookies (optional)"),
            "(CNIL exemption)"),
-    "es": ("Última actualización: 16 de noviembre de 2026",
+    "es": ("Última actualización: 23 de diciembre de 2026",
            ("2.1 Almacenamiento necesario para el funcionamiento del sitio",
             "2.2 Medición de audiencia sin cookies (Umami)",
             "2.3 Cookies de medición de audiencia de Google Analytics (opcionales)",
             "2.4 Cookies publicitarias (opcionales)"),
            "(exención CNIL)"),
-    "pt": ("Última atualização: 16 de novembro de 2026",
+    "pt": ("Última atualização: 23 de dezembro de 2026",
            ("2.1 Armazenamento necessário ao funcionamento do sítio",
             "2.2 Medição de audiência sem cookies (Umami)",
             "2.3 Cookies de medição de audiência do Google Analytics (opcionais)",
             "2.4 Cookies publicitários (opcionais)"),
            "(isenção CNIL)"),
-    "de": ("Letzte Aktualisierung: 16. November 2026",
+    "de": ("Letzte Aktualisierung: 23. Dezember 2026",
            ("2.1 Für den Betrieb der Website erforderlicher Speicher",
             "2.2 Reichweitenmessung ohne Cookies (Umami)",
             "2.3 Google-Analytics-Cookies zur Reichweitenmessung (optional)",
             "2.4 Werbe-Cookies (optional)"),
            "(CNIL-Ausnahme)"),
-    "nl": ("Laatst bijgewerkt: 16 november 2026",
+    "nl": ("Laatst bijgewerkt: 23 december 2026",
            ("2.1 Opslag die nodig is voor de werking van de website",
             "2.2 Publieksmeting zonder cookies (Umami)",
             "2.3 Google Analytics-cookies voor publieksmeting (optioneel)",
@@ -1363,38 +1363,38 @@ _B2D_ABSENT = {
 # Textes nouveaux (rendu APRÈS) : (date, journaux techniques, article 50) ; « Vertex AI » et « Cloud SQL » partout
 _B2D_PRESENT = {
     "fr": (
-        "Dernière mise à jour : 16 novembre 2026",
+        "Dernière mise à jour : 23 décembre 2026",
         ("Seuls les journaux techniques du serveur (conservés 30 jours) sont stockés par Google Cloud sans garantie "
          "de localisation dans l'Union européenne."),
         "vous êtes informé que vous échangez avec une intelligence artificielle, et non avec une personne.",
     ),
     "en": (
-        "Last updated: 16 November 2026",
+        "Last updated: 23 December 2026",
         ("Only the server technical logs (kept for 30 days) are stored by Google Cloud with no guarantee of location "
          "in the European Union."),
         "you are informed that you are interacting with an artificial intelligence, not with a person.",
     ),
     "es": (
-        "Última actualización: 16 de noviembre de 2026",
+        "Última actualización: 23 de diciembre de 2026",
         ("Solo los registros técnicos del servidor (conservados 30 días) son almacenados por Google Cloud sin "
          "garantía de ubicación en la Unión Europea."),
         "se le informa de que está interactuando con una inteligencia artificial, y no con una persona.",
     ),
     "pt": (
-        "Última atualização: 16 de novembro de 2026",
+        "Última atualização: 23 de dezembro de 2026",
         ("Apenas os registos técnicos do servidor (conservados durante 30 dias) são armazenados pela Google Cloud "
          "sem garantia de localização na União Europeia."),
         "ficas informado de que estás a interagir com uma inteligência artificial, e não com uma pessoa.",
     ),
     "de": (
-        "Letzte Aktualisierung: 16. November 2026",
+        "Letzte Aktualisierung: 23. Dezember 2026",
         ("Nur die technischen Server-Protokolle (30 Tage aufbewahrt) werden von Google Cloud ohne Garantie eines "
          "Standorts in der Europäischen Union gespeichert."),
         ("werden Sie darauf hingewiesen, dass Sie mit einer künstlichen Intelligenz und nicht mit einem Menschen "
          "interagieren."),
     ),
     "nl": (
-        "Laatst bijgewerkt: 16 november 2026",
+        "Laatst bijgewerkt: 23 december 2026",
         ("Alleen de technische serverlogboeken (30 dagen bewaard) worden door Google Cloud opgeslagen zonder "
          "garantie van locatie in de Europese Unie."),
         "wordt u ervan in kennis gesteld dat u communiceert met een kunstmatige intelligentie, en niet met een persoon.",
@@ -1511,17 +1511,17 @@ _B2DBIS_MENTIONS_PHRASE = ("Lorsqu'il présente une combinaison de numéros, cel
 # (ligne AI Act, date) — texte visible normalisé, relevé sur les rendus APRÈS
 _B2DBIS_PRESENT = {
     "fr": ("Transparence AI Act : le chatbot HYBRIDE est un système d'intelligence artificielle ; vous en êtes "
-           "informé dès l'ouverture du chat (article 50).", "Dernière mise à jour : 16 novembre 2026"),
+           "informé dès l'ouverture du chat (article 50).", "Dernière mise à jour : 23 décembre 2026"),
     "en": ("AI Act transparency: the HYBRIDE chatbot is an artificial intelligence system; you are informed of this "
-           "as soon as you open the chat (Article 50).", "Last updated: 16 November 2026"),
+           "as soon as you open the chat (Article 50).", "Last updated: 23 December 2026"),
     "es": ("Transparencia AI Act: el chatbot HYBRIDE es un sistema de inteligencia artificial; se le informa de ello "
-           "desde la apertura del chat (artículo 50).", "Ultima actualizacion: 16 de noviembre de 2026"),
+           "desde la apertura del chat (artículo 50).", "Última actualización: 23 de diciembre de 2026"),
     "pt": ("Transparência AI Act: o chatbot HYBRIDE é um sistema de inteligência artificial; és informado disso logo "
-           "na abertura do chat (artigo 50.º).", "Ultima atualizacao: 16 de novembro de 2026"),
+           "na abertura do chat (artigo 50.º).", "Última atualização: 23 de dezembro de 2026"),
     "de": ("AI-Act-Transparenz: Der HYBRIDE-Chatbot ist ein System der künstlichen Intelligenz; Sie werden darauf "
-           "bereits beim Öffnen des Chats hingewiesen (Artikel 50).", "Letzte Aktualisierung: 16. November 2026"),
+           "bereits beim Öffnen des Chats hingewiesen (Artikel 50).", "Letzte Aktualisierung: 23. Dezember 2026"),
     "nl": ("AI Act-transparantie: de HYBRIDE-chatbot is een systeem van kunstmatige intelligentie; u wordt hierover "
-           "geïnformeerd zodra u de chat opent (artikel 50).", "Laatst bijgewerkt: 16 november 2026"),
+           "geïnformeerd zodra u de chat opent (artikel 50).", "Laatst bijgewerkt: 23 december 2026"),
 }
 _B2DBIS_FR_PHRASES = ("Transparence AI Act", "le chatbot HYBRIDE est un système d'intelligence artificielle",
                       "vous en êtes informé dès l'ouverture du chat")

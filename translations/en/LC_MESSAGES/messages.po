@@ -1835,7 +1835,7 @@ msgstr ""
 "rel=\"noopener\">%(name)s</a>"
 
 #: ui/templates/em/faq.html:405
-msgid "Chat en ligne disponible"
+msgid "Chat en ligne : 7j/7 de 12h à 19h"
 msgstr "Online chat available"
 
 #: ui/templates/em/faq.html:406
@@ -1843,8 +1843,8 @@ msgid "Service gratuit, anonyme et confidentiel"
 msgstr "Free, anonymous and confidential service"
 
 #: ui/templates/em/faq.html:408
-msgid "Horaires : 7j/7 de 8h à 2h du matin"
-msgstr "Available 7 days a week, 08:00 to 02:00"
+msgid "Horaires du téléphone : 7j/7 de 8h à 23h"
+msgstr "Phone line: 24 hours a day, 7 days a week"
 
 #: ui/templates/em/faq.html:414
 msgid "Le jeu est-il interdit aux mineurs ?"

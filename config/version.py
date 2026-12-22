@@ -5,6 +5,17 @@ Tous les fichiers du projet DOIVENT importer depuis ce module.
 import os
 from datetime import date
 
+# LOT 1.6.088 - organismes et horaires d'aide, autorites de controle, liens et typographie des pages publiques
+# (audit P1 du 22/12, decisions Jyppy D1 a D11 du 22/12). D1 : Joueurs Info Service, telephone 7j/7 8h-23h, chat
+# 7j/7 12h-19h (7 pages FR). D2 : une ligne d'aide par pays (avertissement et mentions EM), PT ICAD, DE BIOG.
+# D3 : FAQ EM, 2 msgid remplaces (horaires du telephone, chat) x 6 langues. D4 : age legal NL (18 / 21 ans en
+# Belgique). D5 / D6 : autorites de protection des donnees par langue (mentions, cookies EM). D7 : accents et
+# accords (disclaimer, cookies, mentions EM, heros PT/ES/DE/NL). D8 : guides Firefox FR et PT. D9 : js_i18n PT.
+# D11 : dates des pages legales modifiees. Confidentialite inchangee. Aucun prompt, aucun service, aucun SQL.
+# Complement : EN Irlande du Nord (Dunlewey) et nouvelle ecriture du numero gallois ; DE Suisse et Autriche (aide,
+# autorites) ; NL Belgique a l'accueil ; trois dates du plan du site (routes/sitemap.py).
+# VERSION_DATE 2026-12-23.
+
 # LOT 1.6.087 - chatbot EM : etoile precise citee + libelles internes FR hors FR (audit P1 du 20/12, decisions
 # Jyppy D1 a D7 du 20/12). P1 : etoile precise citee ("etoile N", "star N", "ster N"..., dans la plage ou
 # non) -> aucune intention de classement ni de categorie en Phase 3 (raccourci etoiles et motifs generiques) ;
@@ -617,9 +628,9 @@ from datetime import date
 # V141 A.4 UX Fixes (Release 1.6.029, 13/05/2026) — rappel :
 #   Fix 1 rating popup 3 tiers (low 1-2 obligatoire / mid / high optionnels) sur 7 widgets +
 #   Fix 2 Phase OUT_OF_SCOPE_LOTTERY 25 patterns + cross-sell EM↔Loto + defense-in-depth Phase A.
-APP_VERSION = "1.6.087"
+APP_VERSION = "1.6.088"
 APP_NAME = "LotoIA"
-VERSION_DATE = "2026-12-20"
+VERSION_DATE = "2026-12-23"
 
 # Sitemap lastmod — auto-generated at import time (= deploy time on Cloud Run).
 # Override via DEPLOY_DATE env var in CI/CD if needed.

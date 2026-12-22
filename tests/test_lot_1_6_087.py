@@ -709,10 +709,12 @@ async def test_w_each_star_witness_recorded():
 
 def test_version_exact():
     from config.version import APP_VERSION, VERSION_DATE
-    assert APP_VERSION == "1.6.087"
-    assert VERSION_DATE == "2026-12-20"
+    # 1.6.088 : version en plancher (comme les tests des lots precedents)
+    assert tuple(int(p) for p in APP_VERSION.split(".")) >= (1, 6, 87)
+    assert VERSION_DATE >= "2026-12-20"
 
 
 def test_version_badges():
+    from config.version import APP_VERSION
     for rel in ("ui/faq.html", "ui/accueil.html", "ui/templates/em/_footer.html"):
-        assert '<span class="app-version">v1.6.087</span>' in (ROOT / rel).read_text(encoding="utf-8")
+        assert f'<span class="app-version">v{APP_VERSION}</span>' in (ROOT / rel).read_text(encoding="utf-8")

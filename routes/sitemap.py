@@ -92,10 +92,10 @@ _EDITORIAL_LASTMOD = {
     "/methodologie":                    "2026-11-21",  # lot audit journaliste (1.6.075)
     "/loto/intelligence-artificielle":  "2026-11-21",  # lot audit journaliste (1.6.075)
     "/hybride":                         "2026-11-21",  # lot audit journaliste (1.6.075)
-    "/a-propos":                        "2026-11-21",  # lot audit journaliste (1.6.075)
-    "/faq":                             "2026-11-21",  # lot audit journaliste (1.6.075)
+    "/a-propos":                        "2026-12-23",  # lot aide, horaires, autorités (1.6.088)
+    "/faq":                             "2026-12-23",  # lot aide, horaires, autorités (1.6.088)
     # — EuroMillions (clé partagée 6 langues) —
-    "faq":                              "2026-11-21",  # lot audit journaliste (1.6.075)
+    "faq":                              "2026-12-23",  # lot aide, horaires, autorités (1.6.088)
     "a_propos":                         "2026-11-21",  # lot audit journaliste (1.6.075)
     "moteur":                           "2026-11-09",  # lot vérité HYBRIDE (1.6.067)
     "methodologie":                     "2026-06-01",  # git a64407f
