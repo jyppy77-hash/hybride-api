@@ -5819,3 +5819,27 @@ msgstr "Artificial Intelligence"
 #: ui/templates/em/a-propos.html:39 ui/templates/em/a-propos.html:83
 msgid "Probabilités"
 msgstr "Probability"
+
+#. News voeux de Noel (Release 1.6.089, 24/12/2026)
+msgid "24 décembre 2026"
+msgstr "24 December 2026"
+
+#. News voeux de Noel (Release 1.6.089, 24/12/2026)
+msgid "Bonnes fêtes"
+msgstr "Happy holidays"
+
+#. News voeux de Noel (Release 1.6.089, 24/12/2026)
+msgid "HYBRIDE vous souhaite un joyeux Noël et une belle année 2027… en vidéo"
+msgstr "HYBRIDE wishes you a Merry Christmas and a happy 2027… in a short film"
+
+#. News voeux de Noel (Release 1.6.089, 24/12/2026)
+msgid "HYBRIDE, le personnage de LotoIA, vient de prendre vie en vidéo. La chaîne YouTube de LotoIA, lancée en décembre, publie un court film de Noël réalisé avec l'aide de nos assistants IA : une place de village enneigée, un sapin qui s'illumine, et une petite luciole qui veille."
+msgstr "HYBRIDE, the character of LotoIA, has just come to life on video. LotoIA's YouTube channel, launched in December, is publishing a short Christmas film made with the help of our AI assistants: a snow-covered village square, a Christmas tree lighting up, and a little firefly keeping watch."
+
+#. News voeux de Noel (Release 1.6.089, 24/12/2026)
+msgid "Découvrir le film sur YouTube"
+msgstr "Watch the film on YouTube"
+
+#. News voeux de Noel (Release 1.6.089, 24/12/2026)
+msgid "Toute l'équipe de LotoIA vous souhaite de belles fêtes de fin d'année et une très belle année 2027. Et comme toujours : les tirages restent indépendants, aucun numéro n'est « dû » — l'analyse de l'historique sert à comprendre, pas à prédire."
+msgstr "The whole LotoIA team wishes you a wonderful festive season and a very happy 2027. And as always: every draw is independent, no number is ever \"due\" — analysing past draws helps you understand, not predict."

@@ -384,7 +384,7 @@ def test_t4_news_dates():
     for text in (loto, em):
         assert text.count('"datePublished": "2026-02-14"') == 1
     from config.version import LAST_NEWS_DATE
-    assert LAST_NEWS_DATE == "2026-11-21"
+    assert LAST_NEWS_DATE >= "2026-11-21"  # plancher (lot 1.6.089 : 2026-12-24)
 
 
 # ═══════════════════════════════════════════════════════

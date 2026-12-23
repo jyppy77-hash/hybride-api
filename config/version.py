@@ -5,6 +5,10 @@ Tous les fichiers du projet DOIVENT importer depuis ce module.
 import os
 from datetime import date
 
+# LOT 1.6.089 - news "voeux de Noel" (24/12/2026) : nouvel article en tete et en vedette de /news et des 6 pages
+# news EM (6 msgid x 6 .po + .pot, a la main), NewsArticle en tete du JSON-LD, simple lien vers le film YouTube
+# (aucune video integree). LAST_NEWS_DATE et VERSION_DATE 2026-12-24. Rien d'autre ne change.
+
 # LOT 1.6.088 - organismes et horaires d'aide, autorites de controle, liens et typographie des pages publiques
 # (audit P1 du 22/12, decisions Jyppy D1 a D11 du 22/12). D1 : Joueurs Info Service, telephone 7j/7 8h-23h, chat
 # 7j/7 12h-19h (7 pages FR). D2 : une ligne d'aide par pays (avertissement et mentions EM), PT ICAD, DE BIOG.
@@ -628,9 +632,9 @@ from datetime import date
 # V141 A.4 UX Fixes (Release 1.6.029, 13/05/2026) — rappel :
 #   Fix 1 rating popup 3 tiers (low 1-2 obligatoire / mid / high optionnels) sur 7 widgets +
 #   Fix 2 Phase OUT_OF_SCOPE_LOTTERY 25 patterns + cross-sell EM↔Loto + defense-in-depth Phase A.
-APP_VERSION = "1.6.088"
+APP_VERSION = "1.6.089"
 APP_NAME = "LotoIA"
-VERSION_DATE = "2026-12-23"
+VERSION_DATE = "2026-12-24"
 
 # Sitemap lastmod — auto-generated at import time (= deploy time on Cloud Run).
 # Override via DEPLOY_DATE env var in CI/CD if needed.
@@ -643,7 +647,8 @@ LAST_DEPLOY_DATE = os.getenv("DEPLOY_DATE", date.today().isoformat())
 # 1.6.067 : bumpé au 09/11/2026 sans nouvel article (articles corrigés + note de mise à jour).
 # 1.6.071 : article « Merci : LotoIA grandit grâce à vous » (14/11/2026).
 # 1.6.075 : bumpé au 21/11/2026 sans nouvel article (articles corrigés, mention de mise à jour).
-LAST_NEWS_DATE = "2026-11-21"
+# 1.6.089 : article « HYBRIDE vous souhaite un joyeux Noël… » (24/12/2026).
+LAST_NEWS_DATE = "2026-12-24"
 
 # Alias pour compatibilité avec engine/version.py
 __version__ = APP_VERSION

@@ -201,8 +201,9 @@ def _page(client, path: str) -> str:
 
 
 def _article(text: str) -> str:
-    m = re.search(r'<article class="news-post featured">(.*?)</article>', text, re.S)
-    assert m, "article featured introuvable"
+    # 1.6.089 : « Merci » n'est plus en vedette, c'est le premier article normal
+    m = re.search(r'<article class="news-post">(.*?)</article>', text, re.S)
+    assert m, "article « Merci » introuvable"
     return m.group(1)
 
 
@@ -384,11 +385,11 @@ def test_t6_jsonld_first_newsarticle(client, key, path):
             graphs.append(data["@graph"])
     news = [g for g in graphs if g and g[0].get("@type") == "NewsArticle"]
     assert len(news) == 1
-    first = news[0][0]
+    first = news[0][1]  # 1.6.089 : « Merci » en deuxième
     assert first["headline"] == TITLES[_lang(key)]
     assert first["datePublished"] == "2026-11-14"
     assert first["dateModified"] == "2026-11-14"
-    assert news[0][1]["datePublished"] == "2026-06-10"
+    assert news[0][2]["datePublished"] == "2026-06-10"
 
 
 # ── T7 — ZÉRO string FR visible ───────────────────────────────────────────

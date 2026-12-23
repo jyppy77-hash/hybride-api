@@ -5056,3 +5056,27 @@ msgstr ""
 #. News merci / audience (Release 1.6.071, 14/11/2026)
 msgid "chacun de vos retours compte."
 msgstr ""
+
+#. News voeux de Noel (Release 1.6.089, 24/12/2026)
+msgid "24 décembre 2026"
+msgstr ""
+
+#. News voeux de Noel (Release 1.6.089, 24/12/2026)
+msgid "Bonnes fêtes"
+msgstr ""
+
+#. News voeux de Noel (Release 1.6.089, 24/12/2026)
+msgid "HYBRIDE vous souhaite un joyeux Noël et une belle année 2027… en vidéo"
+msgstr ""
+
+#. News voeux de Noel (Release 1.6.089, 24/12/2026)
+msgid "HYBRIDE, le personnage de LotoIA, vient de prendre vie en vidéo. La chaîne YouTube de LotoIA, lancée en décembre, publie un court film de Noël réalisé avec l'aide de nos assistants IA : une place de village enneigée, un sapin qui s'illumine, et une petite luciole qui veille."
+msgstr ""
+
+#. News voeux de Noel (Release 1.6.089, 24/12/2026)
+msgid "Découvrir le film sur YouTube"
+msgstr ""
+
+#. News voeux de Noel (Release 1.6.089, 24/12/2026)
+msgid "Toute l'équipe de LotoIA vous souhaite de belles fêtes de fin d'année et une très belle année 2027. Et comme toujours : les tirages restent indépendants, aucun numéro n'est « dû » — l'analyse de l'historique sert à comprendre, pas à prédire."
+msgstr ""
